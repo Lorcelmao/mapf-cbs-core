@@ -47,6 +47,9 @@ TEST_CASE("status_text names each solver status") {
     record.result.status = mapf::SolveStatus::NoSolution;
     CHECK(mapf::status_text(record) == "no_solution");
 
+    record.result.status = mapf::SolveStatus::ResourceLimit;
+    CHECK(mapf::status_text(record) == "resource_limit");
+
     record.result.status = mapf::SolveStatus::Error;
     CHECK(mapf::status_text(record) == "error");
 }
@@ -59,6 +62,9 @@ TEST_CASE("status_text reports a rejected solved run as invalid") {
 
     record.result.status = mapf::SolveStatus::Timeout;
     CHECK(mapf::status_text(record) == "timeout");
+
+    record.result.status = mapf::SolveStatus::ResourceLimit;
+    CHECK(mapf::status_text(record) == "resource_limit");
 }
 
 TEST_CASE("build type and compiler description are always present") {
@@ -152,6 +158,25 @@ TEST_CASE("write_result_json prints empty optionals as null") {
     CHECK(text.compare(0, 2, "{\n") == 0);
     REQUIRE(text.size() >= 2);
     CHECK(text.compare(text.size() - 2, 2, "}\n") == 0);
+}
+
+TEST_CASE("write_result_json preserves runtime_s strictly below timeout_s without rounding up") {
+    mapf::RunRecord record;
+    record.options.timeout_s = 60.0;
+    record.result.status = mapf::SolveStatus::Solved;
+    record.result.runtime_s = 59.99999999;
+
+    std::ostringstream out;
+    mapf::write_result_json(out, record);
+    const std::string text = out.str();
+    const std::string key = "  \"runtime_s\": ";
+    const std::size_t pos = text.find(key);
+    REQUIRE(pos != std::string::npos);
+    const std::size_t end = text.find(',', pos);
+    REQUIRE(end != std::string::npos);
+    const std::string raw = text.substr(pos + key.size(), end - pos - key.size());
+    CHECK(raw != "60");
+    CHECK(std::stod(raw) < 60.0);
 }
 
 TEST_CASE("write_result_json prints a non finite runtime as null") {

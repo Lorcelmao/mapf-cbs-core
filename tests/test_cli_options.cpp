@@ -33,6 +33,7 @@ TEST_CASE("a full command line fills every field") {
     const std::vector<std::string> args = {
         "--map", "room.map", "--scen", "room.scen", "--agents", "4", "--solver", "ecbs",
         "--w", "1.5", "--conflict", "cardinal", "--seed", "7", "--timeout", "2.5",
+        "--max-nodes", "5000000000", "--max-memory-mb", "4096",
         "--output", "result.json", "--paths", "paths.txt"};
 
     const CliOptions opts = parse_cli(args);
@@ -45,6 +46,8 @@ TEST_CASE("a full command line fills every field") {
     CHECK(opts.conflict_policy == "cardinal");
     CHECK(opts.seed == 7);
     CHECK(opts.timeout_s == doctest::Approx(2.5));
+    CHECK(opts.max_nodes == 5'000'000'000ULL);
+    CHECK(opts.max_memory_mb == 4096ULL);
     CHECK(opts.output_path == "result.json");
     CHECK(opts.paths_path == "paths.txt");
     CHECK_FALSE(opts.help);
@@ -62,6 +65,8 @@ TEST_CASE("only the required options leaves every default in place") {
     CHECK(opts.conflict_policy == "first");
     CHECK(opts.seed == 0);
     CHECK(opts.timeout_s == doctest::Approx(60.0));
+    CHECK(opts.max_nodes == kDefaultMaxNodes);
+    CHECK(opts.max_memory_mb == kDefaultMaxMemoryMb);
     CHECK(opts.paths_path.empty());
     CHECK_FALSE(opts.help);
 }
@@ -251,6 +256,42 @@ TEST_CASE("-h wins over invalid arguments") {
     CHECK(parse_cli({"--seed", "1", "--seed", "2", "--help"}).help);
 }
 
+TEST_CASE("resource limit options accept zero and reject invalid values") {
+    const CliOptions unlimited =
+        parse_cli(with_args(required(), {"--max-nodes", "0", "--max-memory-mb", "0"}));
+    CHECK(unlimited.max_nodes == 0ULL);
+    CHECK(unlimited.max_memory_mb == 0ULL);
+
+    CHECK_THROWS_WITH_AS(parse_cli(with_args(required(), {"--max-nodes", "-1"})),
+                         doctest::Contains("option --max-nodes must not be negative"),
+                         std::invalid_argument);
+    CHECK_THROWS_WITH_AS(parse_cli(with_args(required(), {"--max-memory-mb", "-5"})),
+                         doctest::Contains("option --max-memory-mb must not be negative"),
+                         std::invalid_argument);
+    CHECK_THROWS_WITH_AS(parse_cli(with_args(required(), {"--max-nodes", "10x"})),
+                         doctest::Contains("option --max-nodes needs a non-negative integer"),
+                         std::invalid_argument);
+    CHECK_THROWS_WITH_AS(parse_cli(with_args(required(), {"--max-nodes", "+5"})),
+                         doctest::Contains("option --max-nodes needs a non-negative integer"),
+                         std::invalid_argument);
+    CHECK_THROWS_WITH_AS(parse_cli(with_args(required(), {"--max-memory-mb", "1.5"})),
+                         doctest::Contains("option --max-memory-mb needs a non-negative integer"),
+                         std::invalid_argument);
+    CHECK_THROWS_WITH_AS(
+        parse_cli(with_args(required(), {"--max-nodes", "999999999999999999999"})),
+        doctest::Contains("option --max-nodes needs a non-negative integer"),
+        std::invalid_argument);
+    CHECK_THROWS_WITH_AS(
+        parse_cli(with_args(required(), {"--max-memory-mb", "18446744073709551615"})),
+        doctest::Contains("option --max-memory-mb is out of range"), std::invalid_argument);
+    CHECK_THROWS_WITH_AS(
+        parse_cli(with_args(required(), {"--max-nodes", "10", "--max-nodes", "20"})),
+        doctest::Contains("option --max-nodes given more than once"), std::invalid_argument);
+    CHECK_THROWS_WITH_AS(parse_cli(with_args(required(), {"--max-memory-mb"})),
+                         doctest::Contains("option --max-memory-mb needs a value"),
+                         std::invalid_argument);
+}
+
 TEST_CASE("the usage text mentions every option") {
     const std::string usage = cli_usage();
 
@@ -263,6 +304,8 @@ TEST_CASE("the usage text mentions every option") {
     CHECK(usage.find("--conflict") != std::string::npos);
     CHECK(usage.find("--seed") != std::string::npos);
     CHECK(usage.find("--timeout") != std::string::npos);
+    CHECK(usage.find("--max-nodes") != std::string::npos);
+    CHECK(usage.find("--max-memory-mb") != std::string::npos);
     CHECK(usage.find("--output") != std::string::npos);
     CHECK(usage.find("--paths") != std::string::npos);
     CHECK(usage.find("--help") != std::string::npos);

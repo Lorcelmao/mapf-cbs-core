@@ -1,11 +1,13 @@
 #include "app/result_writer.h"
 
+#include <charconv>
 #include <cmath>
 #include <iomanip>
 #include <locale>
 #include <optional>
 #include <sstream>
 #include <string>
+#include <system_error>
 
 namespace mapf {
 namespace {
@@ -14,9 +16,19 @@ std::string number_text(double value) {
     if (!std::isfinite(value)) {
         return "null";
     }
+    if (value == 0.0) {
+        return "0";
+    }
+#if defined(__cpp_lib_to_chars) && __cpp_lib_to_chars >= 201611L
+    char buf[64];
+    const auto [ptr, ec] = std::to_chars(buf, buf + sizeof(buf), value);
+    if (ec == std::errc()) {
+        return std::string(buf, ptr);
+    }
+#endif
     std::ostringstream stream;
     stream.imbue(std::locale::classic());
-    stream << std::setprecision(9) << value;
+    stream << std::setprecision(15) << value;
     return stream.str();
 }
 
@@ -108,6 +120,8 @@ std::string status_text(const RunRecord& record) {
             return "timeout";
         case SolveStatus::NoSolution:
             return "no_solution";
+        case SolveStatus::ResourceLimit:
+            return "resource_limit";
         case SolveStatus::Error:
             return "error";
     }

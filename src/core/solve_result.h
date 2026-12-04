@@ -10,17 +10,18 @@
 namespace mapf {
 
 enum class SolveStatus {
-    Solved,      // conflict-free paths for all agents were found
-    Timeout,     // the time limit passed first
-    NoSolution,  // proven unsolvable, e.g. an agent cannot reach its goal
-    Error        // the run failed; see SolveResult::error
+    Solved,         // conflict-free paths for all agents were found
+    Timeout,        // the time limit passed first
+    NoSolution,     // proven unsolvable, e.g. unreachable goal or exhausted CT
+    ResourceLimit,  // high-level node or memory cap reached
+    Error           // the run failed; see SolveResult::error
 };
 
 // Outcome of one multi-agent solver run. Every solver (CBS, ECBS) fills the
 // same structure so the executable can report them uniformly.
 struct SolveResult {
     SolveStatus status = SolveStatus::Error;
-    // Human-readable reason when status is Error or NoSolution, else empty.
+    // Human-readable reason when status is Error, NoSolution, or ResourceLimit, else empty.
     std::string error;
 
     // One path per agent, in agent order. Empty unless status is Solved.

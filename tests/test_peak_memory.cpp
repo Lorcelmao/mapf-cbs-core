@@ -29,6 +29,16 @@ TEST_CASE("touching every page of a 64 MiB buffer raises the peak to 60 MiB") {
     // 64 MiB / 4096 bytes per page = 16384 written bytes of value 1.
     CHECK(sum == 16384ull);
 
+    const std::uint64_t current = mapf::current_memory_bytes();
     const std::uint64_t after = mapf::peak_memory_bytes();
+    CHECK(current > 0);
     CHECK(after >= 60ull * 1024ull * 1024ull);
+    CHECK(current <= after);
+}
+
+TEST_CASE("current_memory_bytes stays positive and never exceeds peak") {
+    const std::uint64_t current = mapf::current_memory_bytes();
+    const std::uint64_t peak = mapf::peak_memory_bytes();
+    CHECK(current > 0);
+    CHECK(current <= peak);
 }

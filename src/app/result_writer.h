@@ -33,8 +33,9 @@ std::string compiler_description();
 // "Release" when NDEBUG is defined, otherwise "Debug".
 std::string build_type();
 
-// The status string of a run: "solved", "timeout", "no_solution" or "error";
-// a solved run that the validator rejected reports "invalid" instead.
+// The status string of a run: "solved", "timeout", "no_solution",
+// "resource_limit" or "error"; a solved run that the validator rejected
+// reports "invalid" instead.
 std::string status_text(const RunRecord& record);
 
 // Writes `record` as one JSON object, one key per line in a fixed order.

@@ -1,6 +1,8 @@
 #include "app/cli_options.h"
 
 #include <cmath>
+#include <cstdint>
+#include <limits>
 #include <set>
 #include <stdexcept>
 #include <string>
@@ -9,10 +11,15 @@
 namespace mapf {
 namespace {
 
+constexpr std::uint64_t kBytesPerMiB = 1024ULL * 1024ULL;
+constexpr std::uint64_t kMaxMemoryMbValue =
+    std::numeric_limits<std::uint64_t>::max() / kBytesPerMiB;
+
 bool is_known_option(const std::string& name) {
     return name == "--map" || name == "--scen" || name == "--agents" || name == "--solver" ||
            name == "--w" || name == "--conflict" || name == "--seed" || name == "--timeout" ||
-           name == "--output" || name == "--paths";
+           name == "--max-nodes" || name == "--max-memory-mb" || name == "--output" ||
+           name == "--paths";
 }
 
 bool looks_like_option(const std::string& value) {
@@ -31,6 +38,39 @@ int parse_int_value(const std::string& name, const std::string& value) {
         throw std::invalid_argument("option " + name + " needs an integer, got '" + value + "'");
     }
     return parsed;
+}
+
+std::uint64_t parse_uint64_value(const std::string& name, const std::string& value) {
+    auto is_ascii_digit = [](char c) { return c >= '0' && c <= '9'; };
+    if (value.size() >= 2 && value[0] == '-') {
+        bool all_digits = true;
+        for (std::size_t i = 1; i < value.size(); ++i) {
+            if (!is_ascii_digit(value[i])) {
+                all_digits = false;
+                break;
+            }
+        }
+        if (all_digits) {
+            throw std::invalid_argument("option " + name + " must not be negative");
+        }
+    }
+    if (value.empty() || !is_ascii_digit(value[0])) {
+        throw std::invalid_argument("option " + name + " needs a non-negative integer, got '" +
+                                    value + "'");
+    }
+    std::size_t pos = 0;
+    unsigned long long parsed = 0;
+    try {
+        parsed = std::stoull(value, &pos);
+    } catch (const std::exception&) {
+        throw std::invalid_argument("option " + name + " needs a non-negative integer, got '" +
+                                    value + "'");
+    }
+    if (pos != value.size()) {
+        throw std::invalid_argument("option " + name + " needs a non-negative integer, got '" +
+                                    value + "'");
+    }
+    return static_cast<std::uint64_t>(parsed);
 }
 
 double parse_double_value(const std::string& name, const std::string& value) {
@@ -122,6 +162,15 @@ CliOptions parse_cli(const std::vector<std::string>& args) {
                 throw std::invalid_argument("option --timeout must be positive");
             }
             opts.timeout_s = parsed;
+        } else if (name == "--max-nodes") {
+            opts.max_nodes = parse_uint64_value(name, value);
+        } else if (name == "--max-memory-mb") {
+            const std::uint64_t parsed = parse_uint64_value(name, value);
+            if (parsed > kMaxMemoryMbValue) {
+                throw std::invalid_argument("option --max-memory-mb is out of range, got '" +
+                                            value + "'");
+            }
+            opts.max_memory_mb = parsed;
         } else if (name == "--output") {
             if (value.empty()) {
                 throw std::invalid_argument("option --output needs a value");
@@ -173,6 +222,8 @@ std::string cli_usage() {
            "                          conflict selection strategy (default first)\n"
            "  --seed <n>              random seed, n >= 0 (default 0)\n"
            "  --timeout <seconds>     solver time limit, > 0 (default 60)\n"
+           "  --max-nodes <n>         high-level node cap, >= 0, 0 = unlimited (default 50000000)\n"
+           "  --max-memory-mb <mb>    memory cap in MiB, >= 0, 0 = unlimited (default 12288)\n"
            "  --paths <file>          file to write the per-agent paths to (default: none)\n"
            "  --help, -h              print this usage text and exit\n";
 }
