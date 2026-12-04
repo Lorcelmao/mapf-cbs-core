@@ -16,7 +16,7 @@ endif()
 if(MSVC)
   set(MAPF_WARNING_FLAGS /W4)
 else()
-  set(MAPF_WARNING_FLAGS -Wall -Wextra)
+  set(MAPF_WARNING_FLAGS -Wall -Wextra -Wpedantic)
 endif()
 
 # Applies the project's language level and warnings to one of its targets.
@@ -38,6 +38,8 @@ add_library(mapf_core STATIC
   src/app/cli_options.cpp
   src/app/peak_memory.cpp
   src/app/result_writer.cpp
+  src/cbs/cbs.cpp
+  src/cbs/conflict.cpp
   src/core/grid.cpp
   src/core/instance.cpp
   src/lowlevel/constraint_table.cpp
@@ -45,7 +47,11 @@ add_library(mapf_core STATIC
   src/lowlevel/mdd.cpp
   src/lowlevel/space_time_astar.cpp
 )
+add_library(mapf::core ALIAS mapf_core)
 target_include_directories(mapf_core PUBLIC src)
+if(WIN32)
+  target_link_libraries(mapf_core PRIVATE psapi)
+endif()
 mapf_configure_target(mapf_core)
 
 add_executable(mapf_solver src/app/main.cpp)
@@ -69,7 +75,12 @@ if(MAPF_CORE_BUILD_TESTS)
   enable_testing()
   add_executable(mapf_tests
     tests/test_main.cpp
+    tests/test_cbs_goal_cases.cpp
+    tests/test_cbs_oracle_regression.cpp
+    tests/test_cbs_policy_invariance.cpp
+    tests/test_cbs_small.cpp
     tests/test_cli_options.cpp
+    tests/test_conflict.cpp
     tests/test_constraint_table.cpp
     tests/test_grid.cpp
     tests/test_heuristic_table.cpp

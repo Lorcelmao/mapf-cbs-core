@@ -21,7 +21,7 @@ EXPECTED_KEYS = [
     "ll_expanded", "ll_generated", "runtime_s", "runtime_lowlevel_s",
     "runtime_detect_s", "peak_memory_bytes", "compiler", "build_type",
 ]
-STATUSES = {"solved", "timeout", "no_solution", "error", "invalid"}
+STATUSES = {"solved", "timeout", "no_solution", "resource_limit", "error", "invalid"}
 
 failures = []
 
@@ -40,27 +40,96 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
 
-        # A normal run writes a complete result file and exits with 0.
+        # A normal CBS run solves tiny.scen, writes a complete JSON result and paths file.
         out = tmp / "tiny.json"
+        paths_file = tmp / "tiny.paths"
         done = run(solver, "--map", str(data / "tiny.map"), "--scen", str(data / "tiny.scen"),
-                   "--agents", "3", "--solver", "cbs", "--timeout", "5", "--output", str(out))
+                   "--agents", "3", "--solver", "cbs", "--timeout", "5", "--output", str(out),
+                   "--paths", str(paths_file))
         check(done.returncode == 0, f"normal run: exit code {done.returncode}, expected 0")
         check(out.exists(), "normal run: no result file")
+        tiny_soc = None
         if out.exists():
             result = json.loads(out.read_text(encoding="utf-8"))
             check(list(result.keys()) == EXPECTED_KEYS, f"normal run: keys are {list(result.keys())}")
             check(result.get("schema_version") == 1, "normal run: schema_version is not 1")
             check(result.get("agents") == 3, "normal run: agents is not 3")
-            check(result.get("status") in STATUSES, f"normal run: status {result.get('status')!r}")
+            check(result.get("status") == "solved", f"normal run: status {result.get('status')!r}, expected 'solved'")
             check(result.get("map") == str(data / "tiny.map"), "normal run: map path changed")
             # Shortest paths of the three agents in tiny.scen are 4, 5 and 3.
             check(result.get("lb_independent") == 12,
                   f"normal run: lb_independent is {result.get('lb_independent')}, expected 12")
             check(isinstance(result.get("peak_memory_bytes"), int) and result["peak_memory_bytes"] > 0,
                   "normal run: peak_memory_bytes is not a positive integer")
-            if result.get("status") == "solved":
-                check(isinstance(result.get("soc"), int) and result["soc"] >= 12,
-                      "normal run: solved without a sum-of-costs of at least 12")
+            tiny_soc = result.get("soc")
+            check(isinstance(tiny_soc, int) and tiny_soc >= 12,
+                  f"normal run: expected integer soc >= 12, got {tiny_soc!r}")
+            check(result.get("lb_certified") == tiny_soc and result.get("lb_source") == "optimal",
+                  "normal run: optimal lower bound fields mismatch")
+            check(result.get("ll_calls") == 3 + 2 * (result.get("hl_expanded", 0) - 1),
+                  "normal run: ll_calls invariant violated")
+            check(result.get("runtime_s", 99.0) < 5.0, "normal run: runtime_s >= timeout_s")
+        check(paths_file.exists(), "normal run: --paths file was not written")
+        if paths_file.exists():
+            plines = [ln.strip() for ln in paths_file.read_text(encoding="utf-8").splitlines() if ln.strip()]
+            check(len(plines) == 4 and plines[0] == "agents 3",
+                  f"normal run: unexpected paths header/lines: {plines[:2]!r}")
+
+        # Earliest and cardinal policies produce the exact same optimal SOC.
+        for pol in ("earliest", "cardinal"):
+            p_out = tmp / f"tiny_{pol}.json"
+            done = run(solver, "--map", str(data / "tiny.map"), "--scen", str(data / "tiny.scen"),
+                       "--agents", "3", "--solver", "cbs", "--conflict", pol, "--timeout", "5",
+                       "--output", str(p_out))
+            check(done.returncode == 0, f"{pol} run: exit code {done.returncode}")
+            if p_out.exists():
+                pres = json.loads(p_out.read_text(encoding="utf-8"))
+                check(pres.get("status") == "solved" and pres.get("soc") == tiny_soc,
+                      f"{pol} run: expected solved with soc {tiny_soc}, got {pres.get('status')}/{pres.get('soc')}")
+
+        # CBS rejects w > 1; ECBS remains unavailable in standalone builds.
+        out = tmp / "cbs_w.json"
+        done = run(solver, "--map", str(data / "tiny.map"), "--scen", str(data / "tiny.scen"),
+                   "--agents", "2", "--solver", "cbs", "--w", "1.1", "--output", str(out))
+        check(done.returncode == 0, f"cbs w>1: exit code {done.returncode}")
+        if out.exists():
+            result = json.loads(out.read_text(encoding="utf-8"))
+            check(result.get("status") == "error", f"cbs w>1: expected error, got {result.get('status')!r}")
+
+        out = tmp / "ecbs.json"
+        done = run(solver, "--map", str(data / "tiny.map"), "--scen", str(data / "tiny.scen"),
+                   "--agents", "3", "--solver", "ecbs", "--output", str(out))
+        check(done.returncode == 0, f"ecbs run: exit code {done.returncode}")
+        if out.exists():
+            result = json.loads(out.read_text(encoding="utf-8"))
+            check(result.get("status") == "error" and result.get("lb_independent") == 12,
+                  f"ecbs run: unexpected result {result.get('status')}/{result.get('lb_independent')}")
+
+        # Closed 1x2 swap corridor exercises timeout and resource_limit (--max-nodes).
+        swap_map = tmp / "swap.map"
+        swap_scen = tmp / "swap.scen"
+        swap_map.write_text("type octile\nheight 1\nwidth 2\nmap\n..\n", encoding="utf-8")
+        swap_scen.write_text(
+            "version 1\n0\tswap.map\t2\t1\t0\t0\t1\t0\t1.0\n0\tswap.map\t2\t1\t1\t0\t0\t0\t1.0\n",
+            encoding="utf-8",
+        )
+        out = tmp / "swap_to.json"
+        done = run(solver, "--map", str(swap_map), "--scen", str(swap_scen), "--agents", "2",
+                   "--solver", "cbs", "--timeout", "0.1", "--max-nodes", "0", "--output", str(out))
+        check(done.returncode == 0, f"swap timeout: exit code {done.returncode}")
+        if out.exists():
+            result = json.loads(out.read_text(encoding="utf-8"))
+            check(result.get("status") == "timeout" and result.get("frontier_consistent") is True,
+                  f"swap timeout: unexpected {result.get('status')}/{result.get('frontier_consistent')}")
+
+        out = tmp / "swap_cap.json"
+        done = run(solver, "--map", str(swap_map), "--scen", str(swap_scen), "--agents", "2",
+                   "--solver", "cbs", "--timeout", "5", "--max-nodes", "3", "--output", str(out))
+        check(done.returncode == 0, f"swap cap: exit code {done.returncode}")
+        if out.exists():
+            result = json.loads(out.read_text(encoding="utf-8"))
+            check(result.get("status") == "resource_limit" and result.get("frontier_consistent") is True,
+                  f"swap cap: unexpected {result.get('status')}/{result.get('frontier_consistent')}")
 
         # An agent that cannot reach its goal is reported as no_solution.
         out = tmp / "walled.json"

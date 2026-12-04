@@ -1,3 +1,5 @@
+#include <cmath>
+#include <cstdint>
 #include <exception>
 #include <fstream>
 #include <iostream>
@@ -10,6 +12,8 @@
 #include "app/cli_options.h"
 #include "app/peak_memory.h"
 #include "app/result_writer.h"
+#include "cbs/cbs.h"
+#include "cbs/conflict.h"
 #include "core/instance.h"
 #include "core/solve_result.h"
 #include "lowlevel/heuristic_table.h"
@@ -37,9 +41,20 @@ SolveResult failure(SolveStatus status, const std::string& reason) {
 }
 
 SolveResult solve(const Instance& instance, const CliOptions& options) {
-    // The sum of single-agent shortest paths is a lower bound on the optimal
-    // sum-of-costs whichever solver runs, and an agent that cannot reach its
-    // goal on the static map makes the instance unsolvable.
+    if (options.solver == "cbs") {
+        if (std::abs(options.w - 1.0) > 1e-12) {
+            return failure(SolveStatus::Error, "solver 'cbs' only supports w = 1");
+        }
+        mapf::CbsOptions cbs_options;
+        cbs_options.policy = mapf::parse_conflict_policy(options.conflict_policy);
+        cbs_options.timeout_s = options.timeout_s;
+        cbs_options.max_hl_generated = options.max_nodes;
+        cbs_options.max_memory_bytes = options.max_memory_mb * (1024ULL * 1024ULL);
+        return mapf::solve_cbs(instance, cbs_options);
+    }
+
+    // For unavailable solvers (e.g. ecbs before top-level TV2 integration),
+    // report the static independent lower bound and detect unreachable goals.
     int independent_bound = 0;
     for (std::size_t agent = 0; agent < instance.agents.size(); ++agent) {
         const mapf::HeuristicTable heuristic(instance.grid, instance.agents[agent].goal);
@@ -50,7 +65,6 @@ SolveResult solve(const Instance& instance, const CliOptions& options) {
         independent_bound += heuristic.distance(instance.agents[agent].start);
     }
 
-    // CBS and ECBS are dispatched here.
     SolveResult result = failure(
         SolveStatus::Error, "solver '" + options.solver + "' is not available in this build");
     result.lb_independent = independent_bound;
@@ -95,9 +109,14 @@ int main(int argc, char** argv) {
                                              "'");
                 }
                 mapf::write_paths(paths_file, instance->grid, record.result.paths);
+                paths_file.flush();
+                if (!paths_file) {
+                    throw std::runtime_error("failed while writing paths file '" +
+                                             options.paths_path + "'");
+                }
             }
         } catch (const std::bad_alloc&) {
-            record.result = failure(SolveStatus::Error, "out of memory");
+            record.result = failure(SolveStatus::ResourceLimit, "out of memory");
         } catch (const std::exception& error) {
             record.result = failure(SolveStatus::Error, error.what());
         }
@@ -110,5 +129,11 @@ int main(int argc, char** argv) {
         return 3;
     }
     mapf::write_result_json(output, record);
+    output.flush();
+    if (!output) {
+        std::cerr << "mapf_solver: failed while writing result file '" << options.output_path
+                  << "'\n";
+        return 3;
+    }
     return exit_code;
 }
