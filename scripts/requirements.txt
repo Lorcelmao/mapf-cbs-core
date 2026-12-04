@@ -1,0 +1,4 @@
+# Standard library only is needed for run-cbs-benchmark.py and make-profiling-table.py.
+# Plotting (plot-agent-scaling.py) requires:
+matplotlib>=3.8
+numpy>=1.26

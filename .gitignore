@@ -3,3 +3,5 @@ build-*/
 CMakeUserPresets.json
 .vscode/
 .idea/
+__pycache__/
+*.py[cod]
