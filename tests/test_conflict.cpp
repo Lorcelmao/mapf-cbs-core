@@ -1,6 +1,5 @@
 #include <doctest.h>
 
-#include <cstdint>
 #include <map>
 #include <memory>
 #include <random>
@@ -69,7 +68,6 @@ TEST_CASE("location_at handles bounds and stay-at-target") {
 }
 
 TEST_CASE("detects vertex, edge-swap and stay-at-target goal conflicts") {
-    // Vertex conflict at t = 1.
     const auto v = first_conflict_between({0, 1, 2}, {4, 1, 5}, 0, 1);
     REQUIRE(v.has_value());
     CHECK(*v == Conflict{0, 1, ConflictType::Vertex, 1, -1, 1});
@@ -79,7 +77,6 @@ TEST_CASE("detects vertex, edge-swap and stay-at-target goal conflicts") {
     REQUIRE(e.has_value());
     CHECK(*e == Conflict{1, 3, ConflictType::Edge, 0, 1, 1});
 
-    // Vertex conflict at t = 0.
     const auto t0 = first_conflict_between({7}, {7, 8}, 0, 2);
     REQUIRE(t0.has_value());
     CHECK(*t0 == Conflict{0, 2, ConflictType::Vertex, 7, -1, 0});
@@ -240,14 +237,12 @@ TEST_CASE("mdd_forces handles singletons, branches, stay-at-target and edges") {
     CHECK_FALSE(mdd_forces(m_box, Conflict{0, 1, ConflictType::Edge, 1, 0, 1}, 1));
     CHECK_FALSE(mdd_forces(m_box, Conflict{0, 1, ConflictType::Edge, 3, 1, 2}, 1));
 
-    // Cardinal vs SemiCardinal vs NonCardinal combination.
     CHECK(classify_conflict_with_mdds(mid, m_corridor, m_box) == Cardinality::SemiCardinal);
     CHECK(classify_conflict_with_mdds(Conflict{0, 1, ConflictType::Vertex, 1, -1, 1}, m_corridor,
                                       m_corridor) == Cardinality::Cardinal);
     CHECK(classify_conflict_with_mdds(Conflict{0, 1, ConflictType::Vertex, 1, -1, 1}, m_box,
                                       m_box) == Cardinality::NonCardinal);
 
-    // Empty MDD never forces.
     const Mdd empty_mdd;
     CHECK_FALSE(mdd_forces(empty_mdd, mid, 0));
 }

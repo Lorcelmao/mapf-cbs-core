@@ -22,7 +22,7 @@ using BypassEvaluator = std::function<bool(const CTNode& parent, const PathList&
 struct CbsOptions {
     ConflictPolicy policy = ConflictPolicy::First;
     double timeout_s = 60.0;
-    // Generous initial safety caps; 0 disables the respective cap.
+    // Default standalone high-level safety caps; 0 disables the respective cap.
     std::uint64_t max_hl_generated = 50'000'000ULL;
     std::uint64_t max_memory_bytes = 12ULL * 1024ULL * 1024ULL * 1024ULL;
     // Optional conflict selection hook; empty uses default_select_conflict.

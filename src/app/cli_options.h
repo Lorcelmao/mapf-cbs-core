@@ -6,12 +6,10 @@
 
 namespace mapf {
 
-// Generous initial safety caps for high-level search (0 disables the cap).
-// Intended to be tuned empirically from benchmark pilot runs.
+// Default standalone high-level safety caps (0 disables the cap).
 constexpr std::uint64_t kDefaultMaxNodes = 50'000'000ULL;
 constexpr std::uint64_t kDefaultMaxMemoryMb = 12'288ULL;
 
-// Command-line options of the mapf_solver executable.
 struct CliOptions {
     std::string map_path;                        // --map <file.map>       required
     std::string scen_path;                       // --scen <file.scen>     required
@@ -36,7 +34,6 @@ struct CliOptions {
 // nothing else.
 CliOptions parse_cli(const std::vector<std::string>& args);
 
-// Multi-line usage text listing every option.
 std::string cli_usage();
 
 }  // namespace mapf
