@@ -103,6 +103,8 @@ def plot_runtime(summary_rt: dict, summary_sr: dict, maps: list[str], solvers: l
         if logx:
             ax_top.set_xscale("log")
             ax_bot.set_xscale("log")
+            ax_top.xaxis.set_minor_formatter(plt.NullFormatter())
+            ax_bot.xaxis.set_minor_formatter(plt.NullFormatter())
         ax_top.set_yscale("log")
         ax_top.set_title(m, fontsize=10)
         ax_top.grid(True, which="both", alpha=0.25)
