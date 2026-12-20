@@ -268,7 +268,7 @@ TEST_CASE("destroying a chain of 100000 CTNodes does not overflow the stack") {
         head = std::move(next);
     }
     head.reset();
-    CHECK(head == nullptr);
+    CHECK(head.get() == nullptr);
 }
 
 }  // namespace mapf
