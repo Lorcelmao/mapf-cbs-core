@@ -7,6 +7,7 @@
 
 #include "cbs/cbs.h"
 #include "cbs/conflict.h"
+#include "cbs/high_level_heuristic.h"
 #include "core/grid.h"
 #include "core/instance.h"
 
@@ -71,23 +72,29 @@ TEST_CASE("CBS matches TV4 joint-state oracle SOC* across hard small fixtures") 
         for (const ConflictPolicy policy :
              {ConflictPolicy::First, ConflictPolicy::Earliest, ConflictPolicy::CardinalFirst}) {
             CAPTURE(conflict_policy_name(policy));
-            CbsOptions opt;
-            opt.policy = policy;
-            opt.timeout_s = 5.0;
-            const SolveResult res = solve_cbs(inst, opt);
-            REQUIRE(res.status == SolveStatus::Solved);
-            REQUIRE(res.soc.has_value());
-            CHECK(*res.soc == tc.optimal_soc);
-            CHECK(res.lb_certified == tc.optimal_soc);
-            CHECK(res.lb_source == "optimal");
-            CHECK(res.runtime_s < opt.timeout_s);
-            CHECK(res.ll_calls == inst.agents.size() + 2ULL * (res.hl_expanded - 1ULL));
-            PathList list;
-            list.reserve(res.paths.size());
-            for (const Path& p : res.paths) {
-                list.push_back(std::make_shared<const Path>(p));
+            for (const HighLevelHeuristic heuristic :
+                 {HighLevelHeuristic::None, HighLevelHeuristic::CardinalGraph,
+                  HighLevelHeuristic::WeightedDependencyGraph}) {
+                CAPTURE(high_level_heuristic_name(heuristic));
+                CbsOptions opt;
+                opt.policy = policy;
+                opt.heuristic = heuristic;
+                opt.timeout_s = 5.0;
+                const SolveResult res = solve_cbs(inst, opt);
+                REQUIRE(res.status == SolveStatus::Solved);
+                REQUIRE(res.soc.has_value());
+                CHECK(*res.soc == tc.optimal_soc);
+                CHECK(res.lb_certified == tc.optimal_soc);
+                CHECK(res.lb_source == "optimal");
+                CHECK(res.runtime_s < opt.timeout_s);
+                CHECK(res.ll_calls == inst.agents.size() + 2ULL * (res.hl_expanded - 1ULL));
+                PathList list;
+                list.reserve(res.paths.size());
+                for (const Path& p : res.paths) {
+                    list.push_back(std::make_shared<const Path>(p));
+                }
+                CHECK(detect_all_conflicts(list).empty());
             }
-            CHECK(detect_all_conflicts(list).empty());
         }
     }
 }

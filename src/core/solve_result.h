@@ -39,6 +39,9 @@ struct SolveResult {
 
     std::uint64_t hl_expanded = 0;   // constraint-tree nodes expanded
     std::uint64_t hl_generated = 0;  // constraint-tree nodes generated
+    std::uint64_t hl_heuristic_evals = 0;  // nodes whose high-level h was computed
+    // Two-agent searches run by WDG. Their low-level calls are not part of ll_*.
+    std::uint64_t hl_pair_searches = 0;
     std::uint64_t ll_calls = 0;      // low-level searches run
     std::uint64_t ll_expanded = 0;   // low-level states expanded, all calls
     std::uint64_t ll_generated = 0;  // low-level states generated, all calls
@@ -46,6 +49,8 @@ struct SolveResult {
     double runtime_s = 0.0;           // whole solve
     double runtime_lowlevel_s = 0.0;  // inside low-level searches
     double runtime_detect_s = 0.0;    // inside conflict detection
+    // Evaluating the high-level heuristic; already included in runtime_detect_s.
+    double runtime_heuristic_s = 0.0;
 };
 
 }  // namespace mapf

@@ -19,7 +19,7 @@ bool is_known_option(const std::string& name) {
     return name == "--map" || name == "--scen" || name == "--agents" || name == "--solver" ||
            name == "--w" || name == "--conflict" || name == "--seed" || name == "--timeout" ||
            name == "--max-nodes" || name == "--max-memory-mb" || name == "--output" ||
-           name == "--paths";
+           name == "--paths" || name == "--heuristic";
 }
 
 bool looks_like_option(const std::string& value) {
@@ -150,6 +150,12 @@ CliOptions parse_cli(const std::vector<std::string>& args) {
                     "option --conflict must be first, earliest or cardinal, got '" + value + "'");
             }
             opts.conflict_policy = value;
+        } else if (name == "--heuristic") {
+            if (value != "none" && value != "cg" && value != "wdg") {
+                throw std::invalid_argument("option --heuristic must be none, cg or wdg, got '" +
+                                            value + "'");
+            }
+            opts.heuristic = value;
         } else if (name == "--seed") {
             const int parsed = parse_int_value(name, value);
             if (parsed < 0) {
@@ -220,6 +226,7 @@ std::string cli_usage() {
            "  --w <bound>             suboptimality bound, >= 1 (default 1)\n"
            "  --conflict first|earliest|cardinal\n"
            "                          conflict selection strategy (default first)\n"
+           "  --heuristic none|cg|wdg high-level heuristic of CBS (default none)\n"
            "  --seed <n>              random seed, n >= 0 (default 0)\n"
            "  --timeout <seconds>     solver time limit, > 0 (default 60)\n"
            "  --max-nodes <n>         high-level node cap, >= 0, 0 = unlimited (default 50000000)\n"

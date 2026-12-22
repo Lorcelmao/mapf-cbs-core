@@ -13,6 +13,7 @@
 #include "app/result_writer.h"
 #include "cbs/cbs.h"
 #include "cbs/conflict.h"
+#include "cbs/high_level_heuristic.h"
 #include "core/instance.h"
 #include "core/solve_result.h"
 #include "lowlevel/heuristic_table.h"
@@ -46,6 +47,7 @@ SolveResult solve(const Instance& instance, const CliOptions& options) {
         }
         mapf::CbsOptions cbs_options;
         cbs_options.policy = mapf::parse_conflict_policy(options.conflict_policy);
+        cbs_options.heuristic = mapf::parse_high_level_heuristic(options.heuristic);
         cbs_options.timeout_s = options.timeout_s;
         cbs_options.max_hl_generated = options.max_nodes;
         cbs_options.max_memory_bytes = options.max_memory_mb * (1024ULL * 1024ULL);

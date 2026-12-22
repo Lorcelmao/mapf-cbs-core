@@ -87,6 +87,20 @@ def main():
                 check(pres.get("status") == "solved" and pres.get("soc") == tiny_soc,
                       f"{pol} run: expected solved with soc {tiny_soc}, got {pres.get('status')}/{pres.get('soc')}")
 
+        # High-level heuristics keep the optimal SOC and add their own output fields.
+        for heuristic in ("cg", "wdg"):
+            out = tmp / f"tiny_{heuristic}.json"
+            done = run(solver, "--map", str(data / "tiny.map"), "--scen", str(data / "tiny.scen"),
+                       "--agents", "3", "--solver", "cbs", "--conflict", "cardinal",
+                       "--heuristic", heuristic, "--timeout", "5", "--output", str(out))
+            check(done.returncode == 0, f"{heuristic} run: exit code {done.returncode}")
+            if out.exists():
+                result = json.loads(out.read_text(encoding="utf-8"))
+                check(result.get("status") == "solved" and result.get("soc") == tiny_soc,
+                      f"{heuristic} run: expected solved with soc {tiny_soc}, got {result.get('status')}/{result.get('soc')}")
+                check(result.get("hl_heuristic") == heuristic and result.get("hl_heuristic_evals", 0) >= 1,
+                      f"{heuristic} run: heuristic fields missing from the output")
+
         # CBS rejects w > 1; ECBS remains unavailable in standalone builds.
         out = tmp / "cbs_w.json"
         done = run(solver, "--map", str(data / "tiny.map"), "--scen", str(data / "tiny.scen"),

@@ -40,6 +40,8 @@ add_library(mapf_core STATIC
   src/app/result_writer.cpp
   src/cbs/cbs.cpp
   src/cbs/conflict.cpp
+  src/cbs/high_level_heuristic.cpp
+  src/cbs/pair_cost.cpp
   src/core/grid.cpp
   src/core/instance.cpp
   src/lowlevel/constraint_table.cpp
@@ -84,6 +86,7 @@ if(MAPF_CORE_BUILD_TESTS)
     tests/test_constraint_table.cpp
     tests/test_grid.cpp
     tests/test_heuristic_table.cpp
+    tests/test_high_level_heuristic.cpp
     tests/test_instance.cpp
     tests/test_mdd.cpp
     tests/test_peak_memory.cpp

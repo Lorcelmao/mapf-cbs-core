@@ -207,6 +207,15 @@ TEST_CASE("an unsupported conflict policy is rejected") {
                          std::invalid_argument);
 }
 
+TEST_CASE("the high-level heuristic defaults to none and rejects unknown names") {
+    CHECK(parse_cli(required()).heuristic == "none");
+    CHECK(parse_cli(with_args(required(), {"--heuristic", "cg"})).heuristic == "cg");
+    CHECK(parse_cli(with_args(required(), {"--heuristic", "wdg"})).heuristic == "wdg");
+    CHECK_THROWS_WITH_AS(parse_cli(with_args(required(), {"--heuristic", "dg"})),
+                         "option --heuristic must be none, cg or wdg, got 'dg'",
+                         std::invalid_argument);
+}
+
 TEST_CASE("every conflict policy spelling is accepted") {
     CHECK(parse_cli(with_args(required(), {"--conflict", "first"})).conflict_policy == "first");
     CHECK(parse_cli(with_args(required(), {"--conflict", "earliest"})).conflict_policy ==

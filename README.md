@@ -16,6 +16,8 @@ Mô hình bài toán, các loại xung đột, hàm mục tiêu và định dạ
   - `build_mdd`: dựng MDD tối ưu của một agent (`O(cost · |V|)`), đối chiếu liệt kê vét cạn trên 372 instance.
 - `src/cbs/`:
   - `conflict.h/.cpp`: hook `ConflictSelector` (để cắm trực tiếp `select_conflict` của TV3 khi ghép repo tổng mà không sửa `cbs.cpp`), bộ chọn mặc định `default_select_conflict` hỗ trợ `first`, `earliest`, `cardinal` (cùng thứ tự `earlier()` với TV3, dừng sớm ở xung đột `Cardinal` đầu tiên), `mdd_forces` xử lý đúng *stay-at-target* khi `t > mdd.cost()`, và đếm cặp xung đột gia tăng `O(k · T)`.
+  - `high_level_heuristic.h/.cpp`: heuristic cho tầng cao, bật bằng `--heuristic cg` hoặc `--heuristic wdg` (mặc định `none`). CG dùng vertex cover nhỏ nhất của đồ thị xung đột cardinal; WDG dùng thêm trọng số là mức tăng chi phí tối thiểu của từng cặp tác tử. Cả hai dùng được với mọi chính sách chọn xung đột và không đổi SOC tối ưu.
+  - `pair_cost.h/.cpp`: CBS hai tác tử tính trọng số cho WDG, có giới hạn số nút và khóa cache theo tập ràng buộc.
   - `ct_node.h`: `CTNode` chia sẻ `shared_ptr<const Path>` & cache MDD lười, destructor lặp chống tràn stack trên cây sâu, `build_constraint_table`, `satisfies_constraints`.
   - `cbs.h/.cpp`: `solve_cbs` tối ưu theo SOC với *selective replanning*, `lb_frontier` nhất quán cả khi ngắt trước pop lẫn giữa expansion, bảo đảm `runtime_s < timeout_s` khi `solved`, chặn tài nguyên `resource_limit` (`--max-nodes`, `--max-memory-mb`, bắt `std::bad_alloc`), và hook `BypassEvaluator` tùy chọn cho TV4.
 - `src/app/`: executable `mapf_solver` xuất JSON (`schema_version` 1, 30 khoá cố định), file đường đi `--paths`, đo `peak_memory_bytes()` và `current_memory_bytes()`.
@@ -144,7 +146,7 @@ cmake --build build --target bench_lowlevel
 | `docs/mapf-spec.md` | Đặc tả mô hình MAPF |
 | `src/core/` | Kiểu dữ liệu dùng chung, lưới, bộ đọc instance, `SolveResult` |
 | `src/lowlevel/` | Bảng heuristic, bảng ràng buộc, Space-Time A\*, MDD |
-| `src/cbs/` | `ConflictSelector` + `mdd_forces`, `CTNode`, `solve_cbs` |
+| `src/cbs/` | `ConflictSelector` + `mdd_forces`, heuristic CG/WDG, `CTNode`, `solve_cbs` |
 | `src/app/` | Executable `mapf_solver`: tham số dòng lệnh, ghi JSON, đo RAM đỉnh & hiện tại |
 | `scripts/` | Runner có hậu kiểm `tv4_cli`, script vẽ đồ thị E2 và bảng profiling |
 | `bench/` | Đo tốc độ tầng thấp |

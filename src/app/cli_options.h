@@ -17,6 +17,7 @@ struct CliOptions {
     std::string solver;                          // --solver cbs|ecbs      required
     double w = 1.0;                              // --w <bound>            >= 1
     std::string conflict_policy = "first";       // --conflict first|earliest|cardinal
+    std::string heuristic = "none";              // --heuristic none|cg|wdg
     int seed = 0;                                // --seed <n>             >= 0
     double timeout_s = 60.0;                     // --timeout <seconds>    > 0
     std::uint64_t max_nodes = kDefaultMaxNodes;  // --max-nodes <n>        >= 0 (0 = unlimited)

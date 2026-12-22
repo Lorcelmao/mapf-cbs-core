@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "cbs/conflict.h"
+#include "cbs/high_level_heuristic.h"
 #include "core/types.h"
 #include "lowlevel/constraint_table.h"
 #include "lowlevel/mdd.h"
@@ -16,13 +17,18 @@
 namespace mapf {
 
 // One node of the CBS constraint tree. Shares unchanged agent paths (and lazy
-// optimal MDDs under CardinalFirst) with its parent via shared_ptr.
+// optimal MDDs when conflicts are classified) with its parent via shared_ptr.
 struct CTNode {
     std::shared_ptr<CTNode> parent;
     std::optional<Constraint> constraint;  // empty at the root
     PathList paths;
-    std::vector<std::shared_ptr<const Mdd>> mdds;  // allocated only for CardinalFirst
+    std::vector<std::shared_ptr<const Mdd>> mdds;  // allocated only when classifying conflicts
+    // Agent pairs that must grow in cost. Until h_evaluated is set, only the pairs
+    // inherited from the parent that do not involve the replanned agent.
+    std::vector<PairWeight> pair_weights;
     int cost = 0;
+    int h = 0;  // admissible estimate of the remaining cost increase
+    bool h_evaluated = false;
     int conflicting_pairs = 0;
     std::uint64_t id = 0;
 
@@ -43,11 +49,13 @@ struct CTNode {
     }
 };
 
-// Min-heap comparator for OPEN: smallest cost, fewest conflicting pairs, oldest id.
+// Min-heap comparator for OPEN: smallest cost + h, fewest conflicting pairs, oldest id.
 struct LowerNodePriority {
     bool operator()(const std::shared_ptr<CTNode>& a, const std::shared_ptr<CTNode>& b) const {
-        return std::tie(a->cost, a->conflicting_pairs, a->id) >
-               std::tie(b->cost, b->conflicting_pairs, b->id);
+        const int fa = a->cost + a->h;
+        const int fb = b->cost + b->h;
+        return std::tie(fa, a->conflicting_pairs, a->id) >
+               std::tie(fb, b->conflicting_pairs, b->id);
     }
 };
 

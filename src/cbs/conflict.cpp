@@ -330,4 +330,26 @@ Cardinality classify_conflict_with_mdds(const Conflict& c, const Mdd& mdd_a1, co
     return Cardinality::NonCardinal;
 }
 
+bool has_cardinal_conflict(const Path& p1, const Path& p2, int a1, int a2,
+                           const CardinalityFn& classify) {
+    const int horizon = pair_horizon(p1, p2);
+    for (int t = 0; t < horizon; ++t) {
+        const auto c = conflict_at(p1, p2, a1, a2, t);
+        if (c.has_value() && classify(*c) == Cardinality::Cardinal) {
+            return true;
+        }
+    }
+    return false;
+}
+
+Constraint split_constraint(const Conflict& conflict, int side) {
+    const int agent = side == 0 ? conflict.a1 : conflict.a2;
+    if (conflict.type == ConflictType::Vertex) {
+        return Constraint{agent, ConstraintType::Vertex, -1, conflict.v1, conflict.t};
+    }
+    const int from = side == 0 ? conflict.v1 : conflict.v2;
+    const int to = side == 0 ? conflict.v2 : conflict.v1;
+    return Constraint{agent, ConstraintType::Edge, from, to, conflict.t};
+}
+
 }  // namespace mapf

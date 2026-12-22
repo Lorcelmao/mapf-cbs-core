@@ -5,6 +5,7 @@
 
 #include "cbs/conflict.h"
 #include "cbs/ct_node.h"
+#include "cbs/high_level_heuristic.h"
 #include "core/instance.h"
 #include "core/solve_result.h"
 
@@ -21,6 +22,12 @@ using BypassEvaluator = std::function<bool(const CTNode& parent, const PathList&
 
 struct CbsOptions {
     ConflictPolicy policy = ConflictPolicy::First;
+    // Orders OPEN by cost + h. Independent of `policy`; never changes the optimal cost.
+    HighLevelHeuristic heuristic = HighLevelHeuristic::None;
+    // WDG only: expansions allowed per two-agent search before its bound is used.
+    // Chosen on the scen-even development scenarios, where larger values expand the
+    // same high-level nodes but take longer.
+    std::uint64_t pair_search_limit = 128;
     double timeout_s = 60.0;
     // Default standalone high-level safety caps; 0 disables the respective cap.
     std::uint64_t max_hl_generated = 50'000'000ULL;

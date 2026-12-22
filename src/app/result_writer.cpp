@@ -166,6 +166,13 @@ void write_result_json(std::ostream& out, const RunRecord& record) {
     text << "  \"runtime_s\": " << number_text(result.runtime_s) << ",\n";
     text << "  \"runtime_lowlevel_s\": " << number_text(result.runtime_lowlevel_s) << ",\n";
     text << "  \"runtime_detect_s\": " << number_text(result.runtime_detect_s) << ",\n";
+    if (record.options.heuristic != "none") {
+        // Written only when enabled, so default runs keep the original field set.
+        text << "  \"hl_heuristic\": \"" << json_escape(record.options.heuristic) << "\",\n";
+        text << "  \"hl_heuristic_evals\": " << result.hl_heuristic_evals << ",\n";
+        text << "  \"hl_pair_searches\": " << result.hl_pair_searches << ",\n";
+        text << "  \"runtime_heuristic_s\": " << number_text(result.runtime_heuristic_s) << ",\n";
+    }
     text << "  \"peak_memory_bytes\": " << record.peak_memory_bytes << ",\n";
     text << "  \"compiler\": \"" << json_escape(compiler_description()) << "\",\n";
     text << "  \"build_type\": \"" << build_type() << "\"\n";

@@ -105,4 +105,12 @@ bool mdd_forces(const Mdd& mdd, const Conflict& c, int agent);
 
 Cardinality classify_conflict_with_mdds(const Conflict& c, const Mdd& mdd_a1, const Mdd& mdd_a2);
 
+// True when agents a1 < a2 have at least one conflict that `classify` reports as
+// Cardinal. Returns at the first one found.
+bool has_cardinal_conflict(const Path& p1, const Path& p2, int a1, int a2,
+                           const CardinalityFn& classify);
+
+// Constraint that keeps agent a1 (side 0) or a2 (side 1) out of conflict `c`.
+Constraint split_constraint(const Conflict& conflict, int side);
+
 }  // namespace mapf
