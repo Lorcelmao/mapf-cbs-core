@@ -1,0 +1,5 @@
+[
+  {"name": "cbs-cardinal", "solver": "cbs", "args": ["--conflict", "cardinal"]},
+  {"name": "cbs-cardinal-cg", "solver": "cbs", "args": ["--conflict", "cardinal", "--heuristic", "cg"]},
+  {"name": "cbs-cardinal-wdg", "solver": "cbs", "args": ["--conflict", "cardinal", "--heuristic", "wdg"]}
+]
