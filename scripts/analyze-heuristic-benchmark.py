@@ -1,7 +1,7 @@
 """Summarise a CG/WDG benchmark pass and cross-check it against the conflict-policy results.
 
 Usage:
-  python scripts/analyze-heuristic-benchmark.py results/cg-wdg/mode_a.jsonl results/cg-wdg/policies_mode_b.jsonl
+  python scripts/analyze-heuristic-benchmark.py results/cg-wdg/mode_a.jsonl results/cg-wdg/policies_mode_a.jsonl
 """
 import collections, json, statistics as st, sys
 

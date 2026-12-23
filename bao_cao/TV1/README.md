@@ -20,4 +20,5 @@ Số mục, số hình và số bảng trong bản này khác báo cáo chung v�
 ## Phiên bản mã nguồn và dữ liệu
 
 - Thí nghiệm so sánh First, Earliest và Cardinal-first dùng commit `e624c9b`.
-- Thí nghiệm CG và WDG dùng commit `0637fcf`. Dữ liệu và cách lập lại bảng, hình nằm ở [`results/cg-wdg/`](../../results/cg-wdg/README.md).
+- Thí nghiệm CG và WDG dùng commit `0637fcf`.
+- Dữ liệu của cả hai thí nghiệm và cách lập lại bảng, hình nằm ở [`results/cg-wdg/`](../../results/cg-wdg/README.md).

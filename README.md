@@ -133,9 +133,9 @@ python scripts/make-profiling-table.py --input <results>/cbs_test_mode_b.jsonl \
 
 File `.jsonl` xuất ra khớp trực tiếp định dạng runner của TV3 (`results_schema.py`, `summarize.py`, `ablation_report.py`, `export_tv4_csv.py`).
 
-### Heuristic CG và WDG
+### Dữ liệu đo
 
-Dữ liệu đo và cách chạy lại nằm ở [`results/cg-wdg/`](results/cg-wdg/README.md).
+Dữ liệu của thí nghiệm ba chính sách và phần mở rộng CG, WDG, cùng cách lập lại bảng và hình, nằm ở [`results/cg-wdg/`](results/cg-wdg/README.md).
 
 ### Đo tốc độ tầng thấp
 
@@ -153,7 +153,7 @@ cmake --build build --target bench_lowlevel
 | `src/cbs/` | `ConflictSelector` + `mdd_forces`, heuristic CG/WDG, `CTNode`, `solve_cbs` |
 | `src/app/` | Executable `mapf_solver`: tham số dòng lệnh, ghi JSON, đo RAM đỉnh & hiện tại |
 | `scripts/` | Runner có hậu kiểm `tv4_cli`, script vẽ đồ thị E2, bảng profiling và phân tích CG/WDG |
-| `results/cg-wdg/` | Kết quả đo của CBS gốc, CG và WDG trên 450 instance |
+| `results/cg-wdg/` | Kết quả đo trên 450 instance của ba chính sách chọn xung đột và của CG, WDG |
 | `bao_cao/TV1/` | Báo cáo phần TV1 (LaTeX, PDF) |
 | `bench/` | Đo tốc độ tầng thấp |
 | `tests/` | Unit test (kèm regression oracle TV4), bộ tìm kiếm tham chiếu, test đầu-cuối CLI |
