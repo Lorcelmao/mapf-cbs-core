@@ -1,0 +1,220 @@
+% !TeX root = ../Dissertation.tex
+\subsection{Kiểm chứng lõi CBS}
+\label{sec:tv1-verify}
+Lõi CBS được kiểm tra ở cả hai tầng trước khi chạy benchmark. Ở tầng thấp, kết quả của Space-Time A* được đối chiếu với một chương trình BFS viết riêng trên 494 bài toán ngẫu nhiên có ràng buộc. Hai chương trình trả về cùng chi phí đường đi trên cả 384 bài toán có nghiệm và cùng xác nhận 110 bài toán còn lại vô nghiệm. Trong 372 trường hợp kiểm tra khác, tập ô ở từng lớp của MDD trùng khớp với tập ô tại thời điểm tương ứng thu được khi liệt kê toàn bộ đường đi.
+
+Ở tầng cao, \texttt{mapf\_solver} được đối chiếu với exact MAPF oracle trên 164 instance nhỏ có hai hoặc ba tác tử. Trong số này, oracle tìm được lời giải cho 127 instance và xác nhận 37 instance vô nghiệm. Với cả ba chính sách chọn xung đột, CBS đều trả về SOC tối ưu trong 381 lần chạy trên các instance có nghiệm. Trong 111 lần chạy trên các instance vô nghiệm, chương trình xác nhận không có lời giải ở 87 lần và dừng do hết thời gian ở 24 lần còn lại. Kết quả này phù hợp với nhận xét ở Mục~\ref{sec:tv1-cbs} rằng CBS không bảo đảm tự dừng khi bài toán vô nghiệm.
+
+Trong benchmark với giới hạn 60 giây, kết quả của lõi CBS còn được đối chiếu với một chương trình CBS khác do nhóm viết riêng để nghiên cứu các chính sách chọn xung đột. Trên 827 cấu hình mà cả hai chương trình đều giải được, SOC và số nút CT đã mở rộng trùng nhau hoàn toàn. Do hai chương trình được cài đặt độc lập với nhau, sự trùng khớp này củng cố nhận định rằng lõi CBS duyệt cây đúng như thiết kế.
+
+\paragraph{Ảnh hưởng của heuristic tầng thấp.}
+Bảng~\ref{tab:tv1-heuristic} trình bày kết quả đo Space-Time A* trên 409 cặp điểm xuất phát và điểm đích của một scenario ngẫu nhiên, với 8.180 lần gọi cho mỗi tình huống. Khi ô đích bị cấm ở một thời điểm muộn, A* phải mở rộng trung bình 13.508,1 trạng thái nếu heuristic chỉ dựa vào khoảng cách. Sau khi bổ sung thành phần $t_{\mathrm{hold}}-t$, số trạng thái mở rộng trung bình giảm còn 55,5, đúng bằng chi phí trung bình của đường đi. Thời gian trung bình của mỗi lần gọi giảm từ 3.943 xuống 17~$\mu$s, tương ứng với mức tăng tốc khoảng 230 lần, trong khi chi phí đường đi không thay đổi.
+
+\begin{table}[!htb]
+\centering\small
+\caption{Chi phí tìm đường của Space-Time A* trong các tình huống ràng buộc khác nhau, tính trung bình trên mỗi lần gọi}
+\label{tab:tv1-heuristic}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lrrr}
+\toprule
+Tình huống & Chi phí đường đi & Trạng thái mở rộng & Thời gian ($\mu$s)\\
+\midrule
+Không có ràng buộc & 22,3 & 22,3 & 5\\
+3 vertex constraint trên đường đi & 22,7 & 28,6 & 10\\
+15 vertex constraint trên đường đi & 23,0 & 30,8 & 12\\
+Đích bị cấm muộn, $h=d(v,g_i)$ & 55,5 & \textbf{13.508,1} & 3.943\\
+Đích bị cấm muộn, $h$ theo \eqref{eq:tv1-h} & 55,5 & \textbf{55,5} & 17\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Khả năng mở rộng của CBS theo số tác tử}
+\label{sec:tv1-scaling}
+Trong đợt chạy song song, CBS tìm được lời giải hợp lệ cho 860 trong số 1.350 cấu hình, đạt tỷ lệ 63,7\%. Cả 490 lần chạy còn lại đều dừng do hết thời gian, không có lần chạy nào chạm giới hạn bộ nhớ. Trên các instance được giải bằng ít nhất hai chính sách, SOC thu được đều trùng khớp. Ngoài ra, có 220 trường hợp CBS hết thời gian với một chính sách nhưng tìm được lời giải khi dùng chính sách khác trên cùng instance. Trong cả 220 trường hợp này, lower bound do CBS trả về khi hết thời gian đều không vượt quá SOC tối ưu. Bảng~\ref{tab:tv1-scaling} trình bày kết quả theo từng mức tác tử.
+
+\begin{table}[!htb]
+\centering\small
+\caption{Số ca giải được trên 25 scenario và median số nút CT đã mở rộng của các ca giải được. F, E, C lần lượt là First, Earliest và Cardinal-first. Dấu gạch ngang nghĩa là không có ca nào giải được.}
+\label{tab:tv1-scaling}
+\begin{tabular}{lrrrrrrr}
+\toprule
+ & & \multicolumn{3}{c}{Số ca giải được} & \multicolumn{3}{c}{Median số nút CT}\\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}
+Bản đồ & Tác tử & F & E & C & F & E & C\\
+\midrule
+Ngẫu nhiên & 10 & 25 & 25 & 25 & 4 & 4 & 3\\
+ & 20 & 23 & 24 & 25 & 211 & 113 & 19\\
+ & 25 & 20 & 21 & 25 & 3.212,5 & 6.832 & 51\\
+ & 30 & 10 & 10 & 24 & 5.504 & 17.869 & 228,5\\
+ & 35 & 6 & 5 & 22 & 30.678 & 48 & 625,5\\
+ & 40 & 3 & 3 & 16 & 4.281 & 7.166 & 645\\
+\midrule
+Mê cung & 5 & 25 & 25 & 25 & 4 & 4 & 4\\
+ & 7 & 25 & 25 & 25 & 20 & 11 & 8\\
+ & 9 & 24 & 24 & 25 & 112 & 43,5 & 20\\
+ & 11 & 21 & 20 & 25 & 1.537 & 289,5 & 46\\
+ & 13 & 15 & 17 & 24 & 1.537 & 1.887 & 139,5\\
+ & 15 & 11 & 10 & 20 & 10.624 & 7.084,5 & 311\\
+\midrule
+Kho & 20 & 22 & 22 & 23 & 6 & 6,5 & 6\\
+ & 35 & 14 & 13 & 19 & 22,5 & 26 & 22\\
+ & 50 & 7 & 5 & 17 & 67 & 178 & 56\\
+ & 60 & 0 & 0 & 10 & - & - & 132,5\\
+ & 70 & 0 & 0 & 7 & - & - & 1.932\\
+ & 80 & 0 & 0 & 3 & - & - & 107\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Xu hướng tăng theo $k$.}
+Hình~\ref{fig:tv1-runtime} biểu diễn runtime trên thang log--log. Nếu runtime tỷ lệ với một lũy thừa $k^{\alpha}$, đường biểu diễn sẽ là một đường thẳng có độ dốc $\alpha$. Trường hợp phù hợp nhất để khảo sát xu hướng này là Cardinal-first trên bản đồ ngẫu nhiên, vì cả năm scenario đều được giải ở mọi mức tác tử trong đợt chạy tuần tự. Do đó, median không bị ảnh hưởng bởi việc thiếu các ca khó. Median runtime tăng từ 0,4~ms ở 10 tác tử lên 765,5~ms ở 40 tác tử. Độ dốc của đường biểu diễn là 2,1 trong khoảng từ 10 đến 20 tác tử và 3,9 trong khoảng từ 20 đến 25 tác tử. Ở các khoảng tiếp theo, độ dốc dao động từ 8,4 đến 14,4, cao hơn rõ rệt so với hai khoảng đầu. Kết quả này phù hợp với phân tích ở Mục~\ref{sec:tv1-complexity}, trong đó số nút CT là thành phần chi phối tổng thời gian. Tuy vậy, mỗi điểm chỉ dựa trên năm scenario nên các giá trị này được dùng để mô tả xu hướng, chưa đủ để ước lượng chính xác tốc độ tăng.
+
+Số nút CT đã mở rộng trong Hình~\ref{fig:tv1-ctnodes} có xu hướng tăng tương tự runtime nhưng không phụ thuộc vào tốc độ máy. Trên mê cung, median số nút CT đã mở rộng của Cardinal-first tăng từ 4 lên 311 khi số tác tử tăng từ 5 lên 15. Cứ thêm hai tác tử, giá trị này tăng khoảng 2 đến 3 lần, nên đường biểu diễn gần thẳng khi trục tung dùng thang log. Trong khoảng đã đo, số nút vì vậy tăng xấp xỉ theo hàm mũ của $k$.
+
+Trong cả Hình~\ref{fig:tv1-runtime} và Hình~\ref{fig:tv1-ctnodes}, median chỉ được tính trên các ca giải được. Ở những mức có nhiều ca hết thời gian, các ca còn lại chủ yếu là những trường hợp dễ hơn, nên median có thể giảm dù bài toán khó hơn. Chẳng hạn, median số nút của Earliest trên bản đồ ngẫu nhiên giảm từ 17.869 ở 30 tác tử xuống 48 ở 35 tác tử, nhưng số ca giải được cũng giảm từ 10 xuống 5. Vì vậy, các mức có tỷ lệ giải được dưới 50\%, được đánh dấu bằng ký hiệu rỗng, không được dùng để kết luận về xu hướng.
+
+\begin{figure}[!htb]
+\centering\includegraphics[width=\linewidth]{tv1_runtime.pdf}
+\caption{Median runtime của lõi CBS trên các ca giải được thuộc 5 scenario của đợt chạy tuần tự (hàng trên, thang log--log) và tỷ lệ giải được trên 25 scenario của đợt chạy song song (hàng dưới). Dải màu là IQR. Ký hiệu rỗng ở hàng trên đánh dấu các mức có tỷ lệ giải được ở hàng dưới thấp hơn 50\%.}
+\label{fig:tv1-runtime}
+\end{figure}
+
+\begin{figure}[!htb]
+\centering\includegraphics[width=\linewidth]{tv1_ctnodes.pdf}
+\caption{Median số nút CT đã mở rộng trên các ca giải được trong đợt chạy song song, với trục tung theo thang log. Dải màu và ký hiệu rỗng có cùng ý nghĩa như Hình~\ref{fig:tv1-runtime}.}
+\label{fig:tv1-ctnodes}
+\end{figure}
+
+\paragraph{So sánh ba chính sách.}
+Mọi instance mà First hoặc Earliest giải được thì Cardinal-first cũng giải được. Ngoài ra, chính sách này xử lý thêm được 109 instance so với First và 111 instance so với Earliest. Khi tổng hợp theo 75 scenario của ba bản đồ, Cardinal-first giải được nhiều mức tác tử hơn Earliest ở 52 scenario và bằng Earliest ở 23 scenario còn lại. Kiểm định Wilcoxon ghép cặp với hiệu chỉnh Holm cho $p=7{,}2\times10^{-9}$. Giữa First và Earliest chưa thấy khác biệt có ý nghĩa thống kê ($p=0{,}85$ trước hiệu chỉnh).
+
+Lợi thế của Cardinal-first đến từ việc giảm số nút CT cần mở rộng. Trên 249 instance mà cả Earliest và Cardinal-first đều giải được, tổng số nút mở rộng giảm từ 3.826.116 xuống 52.085. Mức giảm này tập trung chủ yếu ở các ca khó, trong khi ở những mức ít tác tử, số nút mở rộng của hai chính sách gần như tương đương.
+
+Xét về khả năng giải bài toán, lợi thế của Cardinal-first thể hiện rõ nhất trên bản đồ kho với 60 tác tử trở lên. Ở các mức này, First và Earliest không giải được instance nào trong giới hạn 60 giây.
+
+\subsection{Profiling lõi CBS}
+\label{sec:tv1-profiling}
+Bảng~\ref{tab:tv1-profiling} trình bày tỷ lệ runtime dành cho tìm đường ở tầng thấp và xử lý xung đột trong đợt chạy tuần tự. Phần xử lý xung đột gồm phát hiện, phân loại xung đột và dựng MDD. Thời gian còn lại dành cho quản lý OPEN, tạo nút và khởi tạo. Các ca giải được và các ca hết thời gian được phân tích riêng. Do các ca hết thời gian luôn chạy gần đủ 60 giây, chúng sẽ chiếm tỷ trọng lớn trong tổng runtime nếu gộp chung hai nhóm.
+
+\begin{table}[!htb]
+\centering\small
+\caption{Tỷ lệ runtime (\%) của low-level search (LL) và phần xử lý xung đột (XĐ), tính trên tổng runtime của mỗi nhóm. Dấu gạch ngang nghĩa là nhóm không có ca nào.}
+\label{tab:tv1-profiling}
+\begin{tabular}{llrrrrrr}
+\toprule
+ & & \multicolumn{3}{c}{Giải được} & \multicolumn{3}{c}{Hết thời gian}\\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}
+Bản đồ & Chính sách & Số ca & LL & XĐ & Số ca & LL & XĐ\\
+\midrule
+Ngẫu nhiên & First & 18 & 41,2 & 53,6 & 12 & 65,7 & 30,2\\
+ & Earliest & 18 & 54,6 & 42,4 & 12 & 33,5 & 62,1\\
+ & Cardinal-first & 30 & 22,8 & 75,0 & 0 & - & -\\
+\midrule
+Mê cung & First & 23 & 86,9 & 10,6 & 7 & 84,2 & 12,2\\
+ & Earliest & 23 & 80,4 & 17,5 & 7 & 74,9 & 21,3\\
+ & Cardinal-first & 29 & 58,1 & 40,3 & 1 & 46,4 & 50,8\\
+\midrule
+Kho & First & 9 & 61,4 & 36,0 & 21 & 49,1 & 48,8\\
+ & Earliest & 8 & 39,7 & 43,7 & 22 & 21,0 & 78,0\\
+ & Cardinal-first & 17 & 6,4 & 93,1 & 13 & 12,9 & 86,6\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Trên mê cung, low-level search chiếm từ 74,9\% đến 86,9\% runtime của First và Earliest. Do số tác tử trên bản đồ này ít, việc so sánh các cặp đường có chi phí tương đối thấp, trong khi mỗi lần tìm lại đường phải xét nhiều trạng thái hơn. Với Cardinal-first trên bản đồ kho, phần lớn thời gian được dành cho việc xử lý xung đột. Phần này chiếm 93,1\% runtime ở các ca giải được và 86,6\% ở các ca hết thời gian. Bản đồ này có số tác tử lớn và đường đi dài, nên cả phép quét $O(k^2H)$ lẫn việc dựng MDD $O(|V|H)$ cho từng tác tử đều tốn kém. Dù vậy, chi phí tăng thêm trên mỗi nút vẫn được bù lại nhờ số nút giảm mạnh.
+
+Phần quản lý cây tầng cao chiếm không quá 5,3\% trong hầu hết các nhóm. Ngoại lệ duy nhất là nhóm các ca mà Earliest giải được trên bản đồ kho, với tỷ lệ 16,6\%. Nhóm này chỉ gồm tám ca có thời gian chạy rất ngắn nên chi phí khởi tạo chiếm tỷ trọng lớn.
+
+Từ các kết quả trên, có thể ưu tiên cải thiện cấu trúc dữ liệu của Space-Time A* để giảm chi phí tìm đường ở tầng thấp trên mê cung. Với Cardinal-first trên bản đồ ngẫu nhiên và bản đồ kho, một hướng tối ưu là kế thừa danh sách xung đột từ nút cha để tránh quét lại toàn bộ các cặp tác tử.
+
+Trong đợt chạy song song, peak RAM cao nhất trong các lần chạy là 1.466,1 MiB trên bản đồ ngẫu nhiên, 1.753,6 MiB trên mê cung và 3.226,9 MiB trên bản đồ kho.
+
+Việc chạy song song cũng ảnh hưởng đến runtime. Trong 175 cấu hình giải được ở đợt chạy tuần tự, có 174 cấu hình cũng được giải ở đợt chạy song song. Trên 174 cấu hình này, SOC và số nút mở rộng đều trùng khớp giữa hai đợt. Với mỗi cấu hình, ta tính tỷ số giữa runtime khi chạy sáu tiến trình và runtime khi chạy một tiến trình. Median của các tỷ số này là 1,13. Vì vậy, runtime trong mục này chỉ được lấy từ đợt chạy tuần tự.
+
+\subsection{Mở rộng: kết quả của CG và WDG}
+\label{sec:tv1-hlresults}
+Phần này trình bày kết quả của hai heuristic tầng cao theo thiết kế ở Mục~\ref{sec:tv1-hlsetup}. Mọi lời giải trong đợt chạy song song và đợt chạy tuần tự đều được solution validator xác nhận là hợp lệ. Đợt đo trên P-core cho cùng SOC và số nút mở rộng với đợt chạy tuần tự. Trên từng instance, các phiên bản giải được đều cho cùng SOC, và giá trị này cũng trùng với kết quả của thí nghiệm trước. Khi một phiên bản hết thời gian trên instance đã biết SOC tối ưu, lower bound mà phiên bản đó trả về không vượt quá giá trị tối ưu. Các kết quả này phù hợp với Định lý~\ref{thm:tv1-hlopt}, theo đó CG và WDG không làm mất tính tối ưu của CBS.
+
+\paragraph{Khả năng giải.}
+Trong 450 instance, CBS gốc giải được 359, CG giải được 364 và WDG giải được 370. Mọi instance mà CBS gốc giải được thì hai phiên bản còn lại cũng giải được. Trong 11 instance mà WDG giải thêm, có 6 instance thuộc bản đồ kho, 3 instance thuộc mê cung và 2 instance thuộc bản đồ ngẫu nhiên. Bảng~\ref{tab:tv1-hlsolved} trình bày kết quả theo từng mức tác tử. Trên bản đồ kho với 50 tác tử, CBS gốc giải được ít hơn một instance so với Cardinal-first trong Bảng~\ref{tab:tv1-scaling}. Ở thí nghiệm trước, instance này được giải sau 59,87 giây, tức là nằm rất sát giới hạn thời gian.
+
+\begin{table}[!htb]
+\centering\small
+\caption{Số instance giải được trên 25 scenario và median số nút CT đã mở rộng. Median được tính trên các instance mà cả ba phiên bản đều giải được.}
+\label{tab:tv1-hlsolved}
+\begin{tabular}{lrrrrrrr}
+\toprule
+ & & \multicolumn{3}{c}{Số instance giải được} & \multicolumn{3}{c}{Median số nút CT}\\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}
+Bản đồ & Tác tử & Gốc & CG & WDG & Gốc & CG & WDG\\
+\midrule
+Ngẫu nhiên & 10 & 25 & 25 & 25 & 3 & 3 & 3\\
+ & 20 & 25 & 25 & 25 & 19 & 18 & 15\\
+ & 25 & 25 & 25 & 25 & 51 & 39 & 26\\
+ & 30 & 24 & 24 & 25 & 228,5 & 179 & 44\\
+ & 35 & 22 & 22 & 22 & 625,5 & 366,5 & 73\\
+ & 40 & 16 & 17 & 17 & 645 & 418,5 & 111,5\\
+\midrule
+Mê cung & 5 & 25 & 25 & 25 & 4 & 4 & 4\\
+ & 7 & 25 & 25 & 25 & 8 & 8 & 8\\
+ & 9 & 25 & 25 & 25 & 20 & 17 & 14\\
+ & 11 & 25 & 25 & 25 & 46 & 30 & 24\\
+ & 13 & 24 & 25 & 25 & 139,5 & 76 & 39\\
+ & 15 & 20 & 22 & 22 & 311 & 116 & 69\\
+\midrule
+Kho & 20 & 23 & 23 & 23 & 6 & 6 & 6\\
+ & 35 & 19 & 19 & 19 & 22 & 22 & 22\\
+ & 50 & 16 & 16 & 18 & 56 & 52 & 44,5\\
+ & 60 & 10 & 10 & 11 & 132,5 & 127,5 & 123,5\\
+ & 70 & 7 & 7 & 8 & 1.932 & 1.821 & 467\\
+ & 80 & 3 & 4 & 5 & 107 & 102 & 101\\
+\midrule
+Tổng & & 359 & 364 & 370 & & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Các mức tác tử của cùng một scenario có liên quan với nhau, nên phép kiểm định được thực hiện trên 75 scenario thay vì 450 instance. WDG giải được nhiều mức tác tử hơn CBS gốc ở 9 scenario và bằng CBS gốc ở 66 scenario còn lại. Kiểm định dấu với hiệu chỉnh Holm cho $p=0{,}012$. Với CG, số scenario có kết quả tốt hơn chỉ là 5 và $p=0{,}125$, nên chưa đủ cơ sở để kết luận rằng CG giúp CBS giải được nhiều bài toán hơn. Mức cải thiện của WDG cũng còn hạn chế. Trên 80 instance mà cả ba phiên bản đều hết thời gian, WDG chỉ nâng được lower bound so với CBS gốc ở 9 instance.
+
+\paragraph{Số nút CT.}
+Trên 359 instance mà cả ba phiên bản đều giải được, tổng số nút mở rộng giảm từ 1.286.010 với CBS gốc xuống 589.860 với CG và 338.792 với WDG, tương ứng với mức giảm 54,1\% và 73,7\%. Hình~\ref{fig:tv1-heuristic} so sánh số nút trên từng instance. Hai heuristic chủ yếu có tác dụng trên các bài toán khó. Trong 122 instance mà CBS gốc phải mở rộng ít nhất 100 nút, median của tỷ số giữa số nút của CBS gốc và số nút khi dùng heuristic là 1,41 với CG và 3,50 với WDG. Riêng với WDG, có 32 instance mà CBS gốc phải mở rộng số nút gấp ít nhất 10 lần. Trên 237 instance còn lại, median của tỷ số này bằng 1 ở cả hai phiên bản.
+
+Mức giảm cũng khác nhau giữa các bản đồ. Trên bản đồ kho, phần lớn các điểm trong Hình~\ref{fig:tv1-heuristic} nằm gần đường chéo, còn mức giảm 80,8\% của WDG chủ yếu đến từ bốn instance mà CBS gốc mở rộng số nút gấp hơn 10 lần WDG. Ngoài ra, CG mở rộng nhiều nút hơn CBS gốc trên 10 instance, còn WDG trên 9 instance. Ở trường hợp chênh lệch lớn nhất, số nút mở rộng gấp khoảng 1,4 lần CBS gốc. Hiện tượng này có thể xảy ra vì heuristic làm thay đổi thứ tự xét các nút có cùng giá trị $F$, như đã lưu ý ở Mục~\ref{sec:tv1-hlcost}.
+
+\begin{figure}[!htb]
+\centering\includegraphics[width=\linewidth]{tv1_heuristic.pdf}
+\caption{Số nút CT đã mở rộng của CBS gốc (trục hoành) và của CBS dùng CG hoặc WDG (trục tung) trên các instance mà cả ba phiên bản đều giải được. Mỗi instance ứng với một điểm của CG và một điểm của WDG. Điểm nằm dưới đường chéo cho biết heuristic giúp giảm số nút.}
+\label{fig:tv1-heuristic}
+\end{figure}
+
+\FloatBarrier
+\paragraph{Runtime.}
+Bảng~\ref{tab:tv1-hltime} trình bày runtime trong đợt đo trên P-core. Tính trên cả 77 instance, tổng runtime giảm từ 72,1 giây xuống 40,4 giây với CG và 34,3 giây với WDG. Tuy nhiên, phiên bản nhanh nhất không giống nhau trên mọi bản đồ. Trên bản đồ ngẫu nhiên, WDG chỉ cần 6,5 giây so với 14,9 giây của CBS gốc. Ngược lại, trên mê cung, WDG mở rộng ít nút hơn CG nhưng mất 14,5 giây, trong khi CG chỉ mất 9,0 giây. Khoảng 60\% thời gian của WDG trên bản đồ này được dùng để tính heuristic, nên phần tiết kiệm được từ việc giảm số nút không đủ bù cho chi phí giải các bài toán hai tác tử.
+
+\begin{table}[!htb]
+\centering\small
+\caption{Tổng runtime (giây) trên P-core của các instance mà cả ba phiên bản đều giải được trong đợt chạy tuần tự. Runtime của mỗi instance là median của ba lần đo. Hai cột cuối là phần thời gian dùng để tính heuristic, đã nằm trong tổng runtime. Giá trị nhỏ nhất ở mỗi hàng của tổng runtime được in đậm. Hàng tổng được tính từ số liệu chưa làm tròn.}
+\label{tab:tv1-hltime}
+\begin{tabular}{lrrrrrr}
+\toprule
+ & & \multicolumn{3}{c}{Tổng runtime} & \multicolumn{2}{c}{Tính heuristic}\\
+\cmidrule(lr){3-5}\cmidrule(lr){6-7}
+Bản đồ & Số instance & Gốc & CG & WDG & CG & WDG\\
+\midrule
+Ngẫu nhiên & 30 & 14,92 & 10,43 & \textbf{6,50} & 1,93 & 0,54\\
+Mê cung & 29 & 19,78 & \textbf{8,97} & 14,48 & 3,03 & 8,64\\
+Kho & 18 & 37,38 & 20,96 & \textbf{13,36} & 2,17 & 1,42\\
+\midrule
+Tổng & 77 & 72,09 & 40,36 & \textbf{34,34} & 7,12 & 10,60\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Kết quả trên bản đồ kho cần được xem xét cẩn thận hơn, vì phần lớn mức giảm đến từ một instance có 70 tác tử. Trên instance này, runtime giảm từ 26,29 giây với CBS gốc xuống 8,70 giây với CG và 0,45 giây với WDG. Nếu không tính instance đó, tổng runtime trên bản đồ kho là 11,1 giây với CBS gốc, 12,3 giây với CG và 12,9 giây với WDG, tức là cả hai heuristic đều chậm hơn một chút. Xét trên 76 instance còn lại của cả ba bản đồ, tổng runtime là 45,8 giây với CBS gốc, 31,7 giây với CG và 33,9 giây với WDG. Khi đó, CG lại nhanh hơn WDG, cho thấy thứ tự giữa hai heuristic về tổng runtime phụ thuộc vào một instance duy nhất.
+
+Trên các bài toán dễ, hai heuristic không cải thiện runtime đáng kể. Với 49 instance mà CBS gốc mở rộng dưới 100 nút, median runtime của CG gần như không đổi so với CBS gốc (1,9~ms so với 2,0~ms), còn WDG chậm hơn với 3,3~ms.
+
+Như vậy, WDG phù hợp nhất khi mục tiêu là giảm số nút và giải được thêm những bài toán khó. CG giảm tổng số nút ít hơn, nhưng tổng thời gian tính heuristic thấp hơn WDG và cho runtime thấp nhất trên mê cung. Khi số nút giảm, bộ nhớ dùng để lưu cây cũng giảm theo. Trong đợt chạy song song, peak RAM cao nhất là 3.520,9 MiB với CBS gốc, 1.620,0 MiB với CG và 1.135,3 MiB với WDG.
+
+\paragraph{Đối chiếu với runtime đã đo trước đó.}
+Đợt đo trên P-core cũng được dùng để kiểm tra lại runtime của Cardinal-first ở Mục~\ref{sec:tv1-scaling}. Trên 25 instance có runtime từ 0,05 giây trở lên, median của tỷ số giữa kết quả cũ và kết quả đo lại là 1,06. Chỉ có hai instance lệch đáng kể, với tỷ số 1,67 và 3,51. Trường hợp thứ hai cũng thuộc mức 70 tác tử trên bản đồ kho nhưng không phải instance đã phân tích ở trên. Vì vậy, giá trị ở mức này trong Hình~\ref{fig:tv1-runtime} cao hơn so với kết quả đo lại. Do tỷ lệ giải được ở đây dưới 50\%, mức này vốn đã không được dùng để kết luận về xu hướng.

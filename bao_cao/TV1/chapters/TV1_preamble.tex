@@ -1,0 +1,12 @@
+% Gói và lệnh cần cho các file *_TV1.tex.
+% Trong Dissertation.tex, đặt \input{chapters/TV1_preamble} ngay trước \begin{document}.
+\usepackage{amsthm}
+\usepackage{placeins}
+\usepackage[ruled,vlined,linesnumbered]{algorithm2e}
+\newtheorem{lemma}{Bổ đề}
+\newtheorem{theorem}{Định lý}
+\AtBeginDocument{\renewcommand{\proofname}{Chứng minh}}
+\SetAlgorithmName{Thuật toán}{thuật toán}{Danh sách thuật toán}
+\SetKwInput{KwIn}{Đầu vào}
+\SetKwInput{KwOut}{Đầu ra}
+\DontPrintSemicolon

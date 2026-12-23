@@ -1,0 +1,8 @@
+% !TeX root = ../Dissertation.tex
+Đối với lõi CBS, báo cáo đã trình bày cách hoạt động của Space-Time A* và CBS, chứng minh tính tối ưu của hai thuật toán và đối chiếu kết quả cài đặt với exact MAPF oracle trên các instance nhỏ.
+
+Trong thí nghiệm khảo sát ảnh hưởng của số tác tử với giới hạn 60 giây cho mỗi cấu hình, CBS tìm được lời giải hợp lệ cho 860 trong số 1.350 cấu hình. Tất cả các lời giải này đều đã qua kiểm tra độc lập. Kết quả thực nghiệm phù hợp với phân tích lý thuyết ở chỗ số nút CT tăng nhanh theo số tác tử và quyết định phần lớn runtime. Nhờ giảm số nút cần mở rộng, Cardinal-first giúp CBS giải được các bài toán có nhiều tác tử hơn trong cùng giới hạn thời gian.
+
+Phần mở rộng đã bổ sung hai heuristic CG và WDG cho tầng cao, đồng thời chứng minh rằng chúng không làm mất tính tối ưu của CBS. Trên cùng 450 instance với Cardinal-first, số instance giải được tăng từ 359 lên 364 với CG và 370 với WDG. Trên các instance mà cả ba phiên bản đều giải được, WDG giảm 73,7\% tổng số nút CT và CG giảm 54,1\%. Lợi ích về runtime không đồng đều, vì WDG nhanh nhất trên bản đồ ngẫu nhiên nhưng chậm hơn CG trên mê cung. Trên bản đồ kho, phần lớn thời gian tiết kiệm được chỉ đến từ một instance.
+
+Các nhận xét về runtime ở trên chỉ dựa trên năm scenario cho mỗi mức tác tử nên chủ yếu có giá trị mô tả xu hướng. Hạn chế này cùng các hướng phát triển của lõi CBS đã được trình bày ở phần thảo luận.

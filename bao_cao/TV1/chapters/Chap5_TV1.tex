@@ -1,0 +1,41 @@
+% !TeX root = ../Dissertation.tex
+\subsection{Đánh giá khả năng mở rộng của lõi CBS theo số tác tử}
+\label{sec:tv1-setup}
+Các bộ thử ở trên chạy bằng chương trình tích hợp \texttt{group\_solver}, trong đó Space-Time A* được lấy từ lõi CBS, còn vòng lặp tầng cao được cài đặt riêng để kết hợp Bypass. Thí nghiệm trong mục này sử dụng \texttt{mapf\_solver} với toàn bộ lõi CBS đã trình bày ở Mục~\ref{sec:tv1-cbs} để khảo sát runtime và số nút CT khi số tác tử tăng. Do hai thí nghiệm sử dụng chương trình, máy thực nghiệm, số tác tử và giới hạn số nút khác nhau, các kết quả tuyệt đối không được so sánh trực tiếp.
+
+Thí nghiệm sử dụng cùng ba bản đồ MovingAI với các scenario random 1--25 cho mỗi mức tác tử. Trên từng bản đồ, số tác tử tăng dần từ mức CBS giải được hầu hết các instance đến mức tỷ lệ giải được giảm mạnh. Cụ thể, bản đồ ngẫu nhiên dùng 10, 20, 25, 30, 35 và 40 tác tử, mê cung dùng 5, 7, 9, 11, 13 và 15 tác tử, còn bản đồ kho dùng 20, 35, 50, 60, 70 và 80 tác tử. Mỗi tổ hợp gồm bản đồ, scenario và số tác tử xác định một instance, tổng cộng có 450 instance. Mỗi instance được chạy với ba chính sách First, Earliest và Cardinal-first, tương ứng với 1.350 cấu hình. Giới hạn thời gian cho mỗi cấu hình là 60 giây. Trong phần kết quả của thí nghiệm này, mỗi cấu hình được gọi ngắn gọn là một ca. Các scenario even 1--5 chỉ dùng trong đợt chạy thử để chọn giới hạn bộ nhớ và giới hạn $B$ ở Mục~\ref{sec:tv1-hlcost}, nên không xuất hiện trong kết quả.
+
+Để có đủ mẫu trong thời gian hợp lý mà vẫn hạn chế ảnh hưởng của việc chạy song song đến runtime, thí nghiệm được chia thành hai đợt. Đợt thứ nhất chạy đủ 1.350 cấu hình với sáu tiến trình song song, mỗi tiến trình được dùng tối đa 4.096 MiB. Đợt này cung cấp tỷ lệ giải được và số nút CT. Do các tiến trình song song tranh chấp tài nguyên, runtime được lấy từ đợt thứ hai. Trong đợt này, 270 cấu hình thuộc các scenario random 1--5 được chạy tuần tự bằng một tiến trình duy nhất với giới hạn bộ nhớ 12.288 MiB. Mỗi cấu hình được chạy một lần trong mỗi đợt. Do thuật toán có tính tất định, các lần chạy hoàn thành trên cùng một cấu hình cho cùng SOC và số nút mở rộng. Tuy nhiên, runtime vẫn có thể dao động tùy theo môi trường thực thi.
+
+Máy thực nghiệm dùng CPU Intel Core i7-12700H, 32 GB RAM và Windows 11. Chương trình được biên dịch ở chế độ Release bằng GCC 16.2.0 từ commit \texttt{e624c9b}. So với phiên bản \texttt{18eb6d9} dùng trong bản tích hợp, mã nguồn của solver tại commit này chỉ khác ở phần chú thích và một chỉ thị \texttt{\#include} thừa, nên hai phiên bản sử dụng cùng một thuật toán. Mọi lời giải đều được kiểm tra lại bằng solution validator. Một cấu hình chỉ được xem là giải thành công khi các đường đi đều hợp lệ và SOC do chương trình báo cáo khớp với SOC tính lại từ các đường đi đó.
+
+\subsection{Mở rộng: kiểm chứng và đánh giá CG, WDG}
+\label{sec:tv1-hlsetup}
+\paragraph{Kiểm chứng tính đúng.}
+Trước khi đo hiệu năng, từng thành phần của phần mở rộng được đối chiếu với một cách tính độc lập trên các bài toán nhỏ. Trên 300 đồ thị sinh ngẫu nhiên, kết quả giải bài toán \eqref{eq:tv1-wdg} được đối chiếu với kết quả duyệt toàn bộ. Trọng số của cặp được kiểm tra trên 358 instance hai tác tử, trong đó 56 instance có trọng số dương. Giá trị đối chiếu là hiệu giữa SOC tối ưu do CBS không dùng heuristic tầng cao tìm được và tổng chi phí đường ngắn nhất riêng của hai tác tử. Trong các thử nghiệm với giới hạn $B$ thấp hơn, ước lượng trọng số không giảm khi $B$ tăng và không vượt quá trọng số chính xác.
+
+Để kiểm chứng toàn bộ thuật toán, CG và WDG được kết hợp lần lượt với từng chính sách chọn xung đột trên 22 instance đã biết SOC tối ưu từ exact MAPF oracle. Mọi kết quả đều khớp với giá trị tối ưu. Trên các instance sinh ngẫu nhiên có từ hai đến sáu tác tử, 624 lượt so sánh giữa CBS có và không có heuristic tầng cao đều cho cùng SOC. Một phép thử khác cho chương trình dừng sớm ở nhiều giới hạn số nút. Trong cả 870 lượt dừng sớm, lower bound được báo cáo không vượt quá SOC tối ưu.
+
+\paragraph{Thiết lập thực nghiệm.}
+Hiệu năng được đánh giá trên cùng 450 instance ở Mục~\ref{sec:tv1-setup} với ba phiên bản gồm CBS gốc, CBS dùng CG và CBS dùng WDG. CBS gốc ở đây là CBS dùng Cardinal-first và không có heuristic tầng cao. Hai phiên bản còn lại cũng chọn xung đột theo Cardinal-first. Cả ba được biên dịch từ cùng commit \texttt{0637fcf}, do đó khác biệt giữa chúng chỉ đến từ heuristic tầng cao. CBS gốc được chạy lại thay vì lấy từ kết quả trước, để ba phiên bản có cùng điều kiện thực nghiệm. Hai đợt chạy song song và tuần tự được tổ chức như trong thí nghiệm trước, với cùng giới hạn thời gian và bộ nhớ.
+
+\paragraph{Đo runtime trên P-core.}
+Khi so sánh đợt chạy tuần tự này với đợt tuần tự của thí nghiệm trước, có cấu hình chênh lệch runtime đến gần 5 lần dù số nút mở rộng ở hai đợt bằng nhau. Nguyên nhân nhiều khả năng nằm ở CPU, vốn có hai loại nhân với tốc độ khác nhau. Khi chạy thử một instance bốn lần trên mỗi loại, runtime vào khoảng 3,1 đến 3,3 giây với P-core và 5,7 đến 5,9 giây với E-core. Vì vậy, runtime dùng để so sánh ba phiên bản được đo trong một đợt riêng, trong đó chương trình chỉ được phép chạy trên các P-core. Đợt đo này gồm 77 instance mà cả ba phiên bản đều giải được trong đợt chạy tuần tự. Mỗi phiên bản được chạy ba lần trên từng instance và runtime được lấy theo median. Ở những cấu hình có median từ 0,05 giây trở lên, lần chậm nhất chỉ lâu hơn lần nhanh nhất tối đa 14,2\%. Bảng~\ref{tab:tv1-runs} tóm tắt các đợt chạy của cả hai thí nghiệm và số liệu lấy từ mỗi đợt.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Các đợt chạy trong hai thí nghiệm của lõi CBS}
+\label{tab:tv1-runs}
+\begin{tabular}{llll}
+\toprule
+Thí nghiệm & Đợt chạy & Quy mô & Số liệu sử dụng\\
+\midrule
+Ba chính sách & Song song & 1.350 cấu hình & Tỷ lệ giải được, số nút CT\\
+ & Tuần tự & 270 cấu hình & Runtime, profiling\\
+\midrule
+CG và WDG & Song song & 1.350 cấu hình & Tỷ lệ giải được, số nút CT, peak RAM\\
+ & Tuần tự & 270 cấu hình & Chọn 77 instance cho đợt P-core\\
+ & P-core & 231 cấu hình $\times$ 3 lần & Runtime\\
+\bottomrule
+\end{tabular}
+\end{table}

@@ -1,0 +1,78 @@
+% !TeX root = ../Dissertation.tex
+\subsection{Độ phức tạp của lõi CBS}
+\label{sec:tv1-complexity}
+Mục này phân tích lõi CBS trình bày ở Mục~\ref{sec:tv1-cbs}. Đặt $S_{\mathrm{LL}}=|V|(t_{\max}+2)$ là số khóa trạng thái tối đa của một lần chạy Space-Time A*, $H$ là thời điểm kết thúc muộn nhất trong các đường đang xét, $D$ là độ sâu của cây ràng buộc và $n_{\mathrm{CT}}$ là số nút đã sinh. Bảng~\ref{tab:tv1-complexity} liệt kê chi phí của từng thành phần cùng cấu trúc dữ liệu tương ứng.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Độ phức tạp trong trường hợp xấu nhất của các thành phần trong lõi CBS. Thao tác trên bảng băm được tính theo thời gian trung bình.}
+\label{tab:tv1-complexity}
+\begin{tabular}{llll}
+\toprule
+Thành phần & Thời gian & Bộ nhớ & Cấu trúc dữ liệu\\
+\midrule
+BFS cho $k$ đích & $O(k|V|)$ & $O(k|V|)$ & hàng đợi, mảng\\
+Gom ràng buộc của một nút & $O(D)$ & $O(D)$ & chuỗi nút cha, bảng băm\\
+Một lần Space-Time A* & $O(S_{\mathrm{LL}}\log S_{\mathrm{LL}})$ & $O(S_{\mathrm{LL}})$ & binary heap, bảng băm\\
+Dựng MDD cho một tác tử & $O(|V|H)$ & $O(|V|H)$ & mảng theo lớp\\
+Chọn xung đột, First/Earliest & $O(k^2H)$ & $O(1)$ & quét các cặp đường\\
+Chọn xung đột, Cardinal-first & $O(k^2H+k|V|H)$ & $O(k|V|H)$ & quét và cache MDD\\
+Cập nhật số cặp xung đột & $O(kH)$ & $O(1)$ & quét theo tác tử vừa đổi\\
+Thao tác trên OPEN & $O(\log n_{\mathrm{CT}})$ & $O(n_{\mathrm{CT}})$ & binary heap\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Ở tầng thấp, tính consistent của heuristic bảo đảm mỗi khóa được mở rộng nhiều nhất một lần. Do mỗi lần mở rộng chỉ sinh tối đa năm trạng thái, phần lớn chi phí tính toán nằm ở các thao tác trên heap. Khi không có ràng buộc, heuristic chính là khoảng cách thật và quy tắc ưu tiên $t$ lớn giúp A* chỉ mở rộng các trạng thái dọc theo một đường ngắn nhất.
+
+Ở tầng cao, mỗi lần tách tạo nhiều nhất hai nút con nên $n_{\mathrm{CT}}\le 2^{D+1}-1$. Với First và Earliest, tổng thời gian của CBS bị chặn bởi
+\[
+O\bigl(k|V|+(k+n_{\mathrm{CT}})\,S_{\mathrm{LL}}\log S_{\mathrm{LL}}+n_{\mathrm{CT}}(k^2H+D)\bigr),
+\]
+trong đó chi phí thao tác heap đã nằm trong số hạng $n_{\mathrm{CT}}D$. Khi sử dụng Cardinal-first, thời gian dựng MDD tại mỗi nút có thể lên đến $O(k|V|H)$. Như vậy, chi phí xử lý tại mỗi nút là đa thức theo $k$, $|V|$, $H$ và $t_{\max}$, trong khi số nút $n_{\mathrm{CT}}$ có thể tăng theo hàm mũ trong trường hợp xấu nhất. Kết quả phân tích này phù hợp với tính NP-hard của bài toán.
+
+Về bộ nhớ, Space-Time A* giải phóng toàn bộ dữ liệu sau mỗi lần gọi, nên phần tích lũy theo thời gian là cây ràng buộc. Mỗi nút trong OPEN giữ $k$ con trỏ tới đường đi và chỉ cấp phát mới một đường có độ dài $O(H)$. Tổng bộ nhớ của tầng cao vì thế là $O(n_{\mathrm{CT}}(k+H))$ khi chưa tính MDD, và cũng tăng theo hàm mũ trong trường hợp xấu nhất.
+
+\subsection{Kích thước cây ràng buộc và vấn đề đối xứng}
+\label{sec:tv1-symmetry}
+Chỉ dựa vào số xung đột ban đầu thì chưa thể xác định kích thước của cây ràng buộc, vì các đường thay thế vẫn có thể phát sinh xung đột mới. Trên bản đồ lưới, một tác tử thường có nhiều đường cùng chi phí. Khi CBS cấm một tác tử đi qua một ô tại thời điểm nhất định, tác tử đó có thể chọn một đường khác có cùng chi phí nhưng vẫn xung đột với tác tử còn lại ở vị trí lân cận. Khi đó, CBS phải tách nút nhiều lần trước khi lower bound tăng lên. Hiện tượng này được gọi là pairwise symmetry \cite{rectangle,symmetry}, với ba dạng thường gặp ở Hình~\ref{fig:tv1-symmetry}.
+
+\begin{figure}[!htbp]
+\centering\includegraphics[width=\linewidth]{tv1_symmetry.pdf}
+\caption{Ba dạng đối xứng làm cây ràng buộc tăng nhanh. Ô màu đỏ là nơi có thể xảy ra va chạm.}
+\label{fig:tv1-symmetry}
+\end{figure}
+
+Rectangle symmetry xảy ra khi hai tác tử cùng đi theo một hướng chéo và đường của chúng phải cắt nhau trong một vùng chữ nhật trống. Trong vùng kích thước $w\times h$ bước, mỗi tác tử có tới $\binom{w+h}{w}$ đường ngắn nhất, nhưng việc cấm từng ô chỉ loại bỏ một phần nhỏ trong số đó.
+
+Trong corridor symmetry, hai tác tử đi ngược chiều nhau qua một hành lang rộng một ô. Để tránh nhau, một tác tử phải chờ ngoài hành lang hoặc chọn đường khác. Tuy nhiên, sau mỗi lần tách nút, ràng buộc mới thường chỉ làm chậm tác tử chịu ràng buộc một bước. Do đó, hai tác tử vẫn có thể gặp nhau trong hành lang.
+
+Target symmetry xuất hiện khi một tác tử đã dừng ở đích và chắn đường của tác tử khác. Nếu chỉ cấm tác tử thứ hai vào ô đích tại thời điểm $t$, nó có thể chờ thêm một bước rồi gặp lại đúng xung đột đó tại $t+1$.
+
+Các kỹ thuật symmetry reasoning thay ràng buộc tại một điểm bằng ràng buộc mạnh hơn, đồng thời vẫn giữ lại ít nhất một lời giải tối ưu \cite{symmetry}. Với rectangle symmetry, một nhánh cấm tác tử đi qua cả một cạnh của vùng chữ nhật. Với corridor symmetry, ràng buộc cấm tác tử đến đầu hành lang trong một khoảng thời gian. Với target symmetry, CBS tách theo thời điểm tác tử thứ nhất dừng ở đích: hoặc tác tử này phải dừng sau $t$, hoặc nó dừng không muộn hơn $t$ và các tác tử khác không được đi qua ô đích từ thời điểm $t$ trở đi.
+
+Các kỹ thuật symmetry reasoning trên chưa được cài đặt trong lõi CBS hiện tại. Heuristic \eqref{eq:tv1-h} giúp giảm chi phí tìm lại đường khi tác tử chịu ràng buộc tại ô đích, nhưng không làm giảm số nút của cây ràng buộc. Để giảm số nút, báo cáo sử dụng hai kỹ thuật là Cardinal-first và Bypass. Cardinal-first ưu tiên các xung đột cardinal, vì việc tách một xung đột loại này làm tăng chi phí ở cả hai nút con. Trong khi đó, Bypass cho phép chuyển sang một đường đi cùng chi phí nhưng có ít xung đột hơn mà không cần tách nút. Ngoài hai kỹ thuật này, phần mở rộng ở Mục~\ref{sec:tv1-hlh} dùng heuristic cho tầng cao để ưu tiên những nút có triển vọng hơn.
+
+\subsection{Cài đặt lõi CBS}
+\label{sec:tv1-impl}
+Lõi CBS được viết bằng C++17 và biên dịch thành thư viện cùng chương trình \texttt{mapf\_solver}. Chương trình đọc bản đồ và scenario theo định dạng MovingAI, ghi kết quả ra JSON và xuất đường đi để solution validator kiểm tra riêng. Do cây ràng buộc có thể chứa hàng triệu nút, quá trình cài đặt tập trung vào việc giảm lượng dữ liệu cần lưu tại mỗi nút.
+
+Mỗi nút chỉ lưu ràng buộc mới và con trỏ tới nút cha, còn tập ràng buộc đầy đủ được gom lại khi cần tìm đường. Các đường không thay đổi được chia sẻ giữa nút cha và nút con. Sau khi mở rộng một nút, chương trình giải phóng danh sách đường đi và MDD của nút đó, chỉ giữ lại chuỗi ràng buộc cần cho các nút con. Từ kết quả chạy thử với giới hạn 15 giây, trường hợp dùng nhiều bộ nhớ nhất trên mỗi bản đồ được chọn để đo lại sau khi tối ưu. Peak RAM giảm từ 927,6 xuống 599,4 MiB trên mê cung, từ 505,6 xuống 290,6 MiB trên bản đồ ngẫu nhiên và từ 413,3 xuống 358,7 MiB trên bản đồ kho.
+
+MDD chỉ được dựng khi dùng Cardinal-first hoặc heuristic tầng cao, và được giữ lại cho các tác tử không đổi đường. Các xung đột được duyệt theo thứ tự thời gian, vì vậy bộ chọn có thể dừng ngay khi gặp xung đột cardinal đầu tiên. Khi giải phóng cây, việc hủy các nút theo cơ chế đệ quy có thể gây tràn stack nếu cây có nhánh quá sâu. Để tránh trường hợp này, hàm hủy của nút được viết lại bằng vòng lặp và đã được kiểm thử với chuỗi 100.000 nút.
+
+\subsection{Mở rộng: chi phí tính CG và WDG}
+\label{sec:tv1-hlcost}
+Hai heuristic ở Mục~\ref{sec:tv1-hlh} giúp CBS chọn nút tốt hơn nhưng làm tăng chi phí xử lý tại mỗi nút. Ở mọi nút khác nút gốc, chỉ có $k-1$ cặp chứa tác tử vừa đổi đường cần được xét lại, và việc quét xung đột trên các cặp này mất $O(kH)$. CG cần thêm MDD của những tác tử có xung đột, nên thời gian dựng đồ thị xung đột cardinal trong trường hợp xấu nhất là $O(kH+k|V|H)$. Con số này chưa gồm bước tìm vertex cover nhỏ nhất, được trình bày ở cuối phần này. Khi dùng cùng Cardinal-first, các MDD này được chia sẻ với bước chọn xung đột và chỉ phải dựng một lần.
+
+Với WDG, chương trình có thể phải chạy CBS riêng cho từng cặp tác tử. Mỗi lần mở rộng trong CBS này gọi Space-Time A* nhiều nhất hai lần và dựng lại MDD cho tác tử đổi đường. Nếu giới hạn số nút mở rộng là $B$, thời gian tính trọng số tại một nút là
+\[
+O\bigl(k\,B\,(S_{\mathrm{LL}}\log S_{\mathrm{LL}}+|V|H+D)\bigr),
+\]
+trong đó $S_{\mathrm{LL}}$, $H$ và $D$ được lấy theo giá trị lớn nhất gặp trong các bài toán hai tác tử. Tại nút gốc, thừa số $k$ được thay bằng $k^2$ vì phải xét mọi cặp.
+
+Bước cuối cùng của cả hai heuristic là giải bài toán \eqref{eq:tv1-wdg}. Trường hợp mọi trọng số bằng 1, tức là CG, chính là vertex cover nhỏ nhất, một bài toán NP-hard. Mức tăng của các tác tử thuộc những thành phần liên thông khác nhau không ảnh hưởng lẫn nhau, nên chương trình giải riêng từng thành phần bằng branch and bound. Khi một thành phần cần quá 100.000 bước, chương trình dùng tổng trọng số của một matching thay cho nghiệm chính xác. Các cạnh trong matching không có tác tử chung, vì vậy tổng này vẫn là lower bound và tính tối ưu của CBS được giữ nguyên. Khi đó, giá trị ước lượng của WDG có thể thấp hơn CG, dù theo Bổ đề~\ref{lem:tv1-eta} điều này không xảy ra khi tính chính xác. Cả hai giá trị vẫn không vượt quá phần chi phí còn thiếu.
+
+Trong cài đặt, cây tìm kiếm của CBS hai tác tử được nối trực tiếp vào nút đang xét, nhờ đó các ràng buộc đã có được dùng lại mà không cần sao chép. Kết quả của mỗi cặp được lưu trong một bảng băm với khóa là tập ràng buộc của hai tác tử. Khi cùng một bài toán con xuất hiện ở nhiều nhánh của cây ràng buộc, chương trình chỉ cần đọc lại kết quả từ cache. Đổi lại, bộ nhớ của cache tăng theo số bài toán con khác nhau đã giải.
+
+Giới hạn $B=128$ được chọn bằng cách chạy thử các giá trị 8, 32, 128 và 512 trên các scenario even 1--5 với giới hạn 5 giây. Mức 128 và 512 có cùng số nút CT trên những instance mà mọi cấu hình đều giải được, trong khi mức 512 tốn thêm thời gian tính heuristic trên bản đồ ngẫu nhiên. Các scenario này không được dùng khi đánh giá kết quả. Cần lưu ý rằng heuristic chỉ làm thay đổi thứ tự mở rộng, và quy tắc phá hòa giữa các nút có cùng $F$ vẫn có thể ảnh hưởng đến số nút. Vì vậy, lợi ích của CG và WDG trên từng bản đồ được đánh giá bằng thực nghiệm ở Mục~\ref{sec:tv1-hlresults}.

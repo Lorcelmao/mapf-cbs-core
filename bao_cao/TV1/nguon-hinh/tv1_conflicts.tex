@@ -1,0 +1,69 @@
+\documentclass[border=2pt]{standalone}
+\usepackage[utf8]{vietnam}
+\usepackage{amsmath,tikz}
+\usetikzlibrary{arrows.meta}
+\begin{document}
+\begin{tikzpicture}[
+    cell/.style={draw, minimum size=0.95cm, thick},
+    ag1/.style={circle, fill=blue!25, draw=blue!70!black, thick, inner sep=1.5pt, font=\footnotesize\bfseries},
+    ag2/.style={circle, fill=orange!30, draw=orange!80!black, thick, inner sep=1.5pt, font=\footnotesize\bfseries},
+    bad/.style={fill=red!18},
+    ok/.style={fill=green!15},
+    arr1/.style={-{Stealth[length=2mm]}, thick, blue!70!black},
+    arr2/.style={-{Stealth[length=2mm]}, thick, orange!80!black}
+]
+% 1. Vertex conflict
+\begin{scope}[xshift=0cm]
+    \node[cell] (v1) at (0,0) {};
+    \node[cell, bad] (v2) at (1.0,0) {};
+    \node[cell] (v3) at (2.0,0) {};
+    \node[ag1] (a1) at (0,0) {$a_1$};
+    \node[ag2] (a2) at (2.0,0) {$a_2$};
+    \draw[arr1] (a1) -- (0.82,0.12);
+    \draw[arr2] (a2) -- (1.18,0.12);
+    \node[font=\scriptsize, red!70!black] at (1.0,-0.25) {$v, t$};
+    \node[font=\footnotesize\bfseries] at (1.0,-0.9) {(a) Vertex conflict};
+    \node[font=\scriptsize, red!70!black] at (1.0,-1.25) {Cấm: $p_1(t)=p_2(t)$};
+\end{scope}
+
+% 2. Edge-swap conflict
+\begin{scope}[xshift=3.8cm]
+    \node[cell, bad] (e1) at (0.4,0) {};
+    \node[cell, bad] (e2) at (1.6,0) {};
+    \node[ag1] (ea1) at (0.4,0) {$a_1$};
+    \node[ag2] (ea2) at (1.6,0) {$a_2$};
+    \draw[arr1] (0.55,0.22) to[bend left=25] (1.45,0.22);
+    \draw[arr2] (1.45,-0.22) to[bend left=25] (0.55,-0.22);
+    \node[font=\scriptsize, red!70!black] at (1.0,0.62) {$t-1 \to t$};
+    \node[font=\footnotesize\bfseries] at (1.0,-0.9) {(b) Edge conflict};
+    \node[font=\scriptsize, red!70!black] at (1.0,-1.25) {Cấm: đổi chỗ tại $t$};
+\end{scope}
+
+% 3. Target conflict
+\begin{scope}[xshift=7.6cm]
+    \node[cell] (t1) at (0,0) {};
+    \node[cell, bad] (t2) at (1.0,0) {};
+    \node[cell] (t3) at (2.0,0) {};
+    \node[ag2] (ta2) at (0,0) {$a_2$};
+    \node[ag1] (ta1) at (1.0,0) {$a_1$};
+    \draw[arr2] (ta2) -- (0.72,0.15);
+    \node[font=\scriptsize, blue!70!black] at (1.0,0.68) {đích $g_1$ ($t \ge T_1$)};
+    \node[font=\footnotesize\bfseries] at (1.0,-0.9) {(c) Target conflict};
+    \node[font=\scriptsize, red!70!black] at (1.0,-1.25) {Cấm (stay-at-target)};
+\end{scope}
+
+% 4. Following move (valid)
+\begin{scope}[xshift=11.4cm]
+    \node[cell] (f1) at (0,0) {};
+    \node[cell, ok] (f2) at (1.0,0) {};
+    \node[cell, ok] (f3) at (2.0,0) {};
+    \node[ag2] (fa2) at (0,0) {$a_2$};
+    \node[ag1] (fa1) at (1.0,0) {$a_1$};
+    \draw[arr2] (fa2) -- (0.76,0.12);
+    \draw[arr1] (fa1) -- (1.82,0.12);
+    \node[font=\scriptsize, green!50!black] at (1.0,0.68) {cùng bước $t-1 \to t$};
+    \node[font=\footnotesize\bfseries] at (1.0,-0.9) {(d) Following move};
+    \node[font=\scriptsize, green!50!black] at (1.0,-1.25) {Hợp lệ};
+\end{scope}
+\end{tikzpicture}
+\end{document}

@@ -133,6 +133,10 @@ python scripts/make-profiling-table.py --input <results>/cbs_test_mode_b.jsonl \
 
 File `.jsonl` xuất ra khớp trực tiếp định dạng runner của TV3 (`results_schema.py`, `summarize.py`, `ablation_report.py`, `export_tv4_csv.py`).
 
+### Heuristic CG và WDG
+
+Dữ liệu đo và cách chạy lại nằm ở [`results/cg-wdg/`](results/cg-wdg/README.md).
+
 ### Đo tốc độ tầng thấp
 
 ```bash
@@ -148,7 +152,9 @@ cmake --build build --target bench_lowlevel
 | `src/lowlevel/` | Bảng heuristic, bảng ràng buộc, Space-Time A\*, MDD |
 | `src/cbs/` | `ConflictSelector` + `mdd_forces`, heuristic CG/WDG, `CTNode`, `solve_cbs` |
 | `src/app/` | Executable `mapf_solver`: tham số dòng lệnh, ghi JSON, đo RAM đỉnh & hiện tại |
-| `scripts/` | Runner có hậu kiểm `tv4_cli`, script vẽ đồ thị E2 và bảng profiling |
+| `scripts/` | Runner có hậu kiểm `tv4_cli`, script vẽ đồ thị E2, bảng profiling và phân tích CG/WDG |
+| `results/cg-wdg/` | Kết quả đo của CBS gốc, CG và WDG trên 450 instance |
+| `bao_cao/TV1/` | Báo cáo phần TV1 (LaTeX, PDF) |
 | `bench/` | Đo tốc độ tầng thấp |
 | `tests/` | Unit test (kèm regression oracle TV4), bộ tìm kiếm tham chiếu, test đầu-cuối CLI |
 | `third_party/doctest/` | Thư viện unit test (`v2.5.3`, MIT) |
@@ -164,4 +170,4 @@ Quy ước: file C++ dùng `snake_case` trong namespace `mapf`, include tính t�
 ## Thư viện & dữ liệu bên ngoài
 
 - **doctest 2.5.3** (MIT, <https://github.com/doctest/doctest>): bản sao nguyên vẹn trong `third_party/doctest/`. Lõi thuật toán hoàn toàn tự viết.
-- **MovingAI MAPF** (<https://movingai.com/benchmarks/mapf/index.html>): `tests/data/movingai/` chỉ chứa `random-32-32-20.map` và `random-32-32-20-random-1.scen` cho unit test và `bench_lowlevel`. Dữ liệu benchmark chính không commit vào repo.
+- **MovingAI MAPF** (<https://movingai.com/benchmarks/mapf/index.html>): `tests/data/movingai/` chỉ chứa `random-32-32-20.map` và `random-32-32-20-random-1.scen` cho unit test và `bench_lowlevel`. Các bản đồ và scenario dùng cho benchmark chính không commit vào repo.

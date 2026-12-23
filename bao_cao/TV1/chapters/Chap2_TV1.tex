@@ -1,0 +1,27 @@
+% !TeX root = ../Dissertation.tex
+\subsection{Quy ước về đường đi, xung đột và ràng buộc}
+\label{sec:tv1-model}
+Mục này cụ thể hóa mô hình trên thành các quy ước mà Space-Time A* và CBS sử dụng. Thời gian được chia thành các bước rời rạc $t=0,1,2,\dots$. Các vị trí xuất phát đôi một khác nhau và các đích cũng đôi một khác nhau, nhưng đích của tác tử này có thể trùng với điểm xuất phát của tác tử khác. Đường đi của tác tử $i$ chỉ được lưu đến thời điểm $T_i$. Nếu $T_i\ge 1$ thì $p_i(T_i-1)\ne g_i$, do đó đường không chứa các bước chờ thừa ở cuối và độ dài của nó đúng bằng chi phí. Với $t>T_i$, vị trí của tác tử được hiểu là $p_i(t)=g_i$.
+
+Hai tác tử $i$ và $j$ có vertex conflict tại ô $v$ ở thời điểm $t$ khi $p_i(t)=p_j(t)=v$. Hai tác tử có edge conflict khi cùng đổi chỗ qua một cạnh, tức là $p_i(t-1)=u$, $p_i(t)=v$ trong khi $p_j(t-1)=v$, $p_j(t)=u$. Thời điểm gắn với edge conflict luôn là thời điểm đến $t$, thống nhất với quy ước của solution validator. Do tác tử vẫn chiếm ô đích sau khi dừng, việc một tác tử khác đi vào ô này cũng được xem là một vertex conflict. Ngược lại, một tác tử được phép bước vào ô mà tác tử khác vừa rời đi trong cùng bước, miễn là hai tác tử không đổi chỗ cho nhau. Các trường hợp này được minh họa ở Hình~\ref{fig:tv1-conflicts}.
+
+\begin{figure}[!htbp]
+\centering\includegraphics[width=\linewidth]{tv1_conflicts.pdf}
+\caption{Ba tình huống bị cấm (a, b, c) và trường hợp đi nối đuôi hợp lệ (d).}
+\label{fig:tv1-conflicts}
+\end{figure}
+
+CBS dùng hai loại ràng buộc để ngăn từng tác tử chiếm ô hoặc đi qua cạnh gây xung đột tại thời điểm tương ứng. Vertex constraint $(i,v,t)$ không cho tác tử $i$ ở ô $v$ tại thời điểm $t$. Edge constraint $(i,u,v,t)$ không cho tác tử $i$ đi từ $u$ sang $v$ và đến nơi tại thời điểm $t$. Ký hiệu $\mathcal{C}_i$ là tập ràng buộc áp dụng cho tác tử $i$ tại nút đang xét, và $t_{\max}$ là thời điểm lớn nhất xuất hiện trong $\mathcal{C}_i$, với $t_{\max}=-1$ khi $\mathcal{C}_i$ rỗng.
+
+\subsection{Bài toán tầng thấp và Multi-valued Decision Diagram}
+Tại mỗi nút, low-level search tìm đường đi ngắn nhất từ $s_i$ đến $g_i$ thỏa mọi ràng buộc trong $\mathcal{C}_i$. So với bài toán tìm đường thông thường, điều kiện dừng ở đây còn phụ thuộc vào các ràng buộc tại ô đích trong tương lai, vì tác tử phải ở lại ô này sau khi dừng. Thời điểm sớm nhất được phép dừng là
+\begin{equation}
+t_{\mathrm{hold}}=
+\begin{cases}
+1+\max\{t:(i,g_i,t)\in\mathcal{C}_i\}, & \text{nếu có vertex constraint tại } g_i,\\
+0, & \text{trong trường hợp còn lại.}
+\end{cases}
+\label{eq:tv1-hold}
+\end{equation}
+
+Một tác tử thường có nhiều đường đi tối ưu với cùng chi phí, trong khi low-level search chỉ trả về một trong số đó. Multi-valued Decision Diagram (MDD) biểu diễn toàn bộ các đường đi này dưới dạng đồ thị phân lớp \cite{icbs}. Với chi phí $c$, lớp thứ $t$ gồm những ô mà tác tử có thể đứng tại thời điểm $t$ trên ít nhất một đường hợp lệ dài đúng $c$. Nếu một lớp chỉ có một ô thì mọi đường tối ưu đều phải đi qua ô đó. Vì vậy, với vertex conflict tại $(v,t)$, tác tử buộc phải đi qua vị trí xung đột khi lớp $t$ chỉ gồm ô $v$. Với edge conflict, điều kiện này áp dụng cho cả hai đầu cạnh, tức là lớp $t-1$ và lớp $t$ đều chỉ có một ô, lần lượt là ô đi và ô đến của tác tử. Dựa vào đó, xung đột được phân loại là cardinal nếu cả hai tác tử đều buộc phải đi qua vị trí xung đột, semi-cardinal nếu chỉ một tác tử buộc phải đi qua, và non-cardinal nếu cả hai đều có đường tối ưu khác để tránh xung đột. Việc tách một xung đột cardinal làm tăng chi phí ở cả hai nút con, nên ưu tiên loại xung đột này có thể giúp lower bound của CBS tăng sớm hơn.

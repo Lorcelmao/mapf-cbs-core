@@ -1,0 +1,252 @@
+% !TeX root = ../Dissertation.tex
+\subsection{Space-Time A*}
+\label{sec:tv1-astar}
+\paragraph{Không gian tìm kiếm.}
+Mỗi trạng thái là một cặp $(v,t)$, cho biết tác tử đứng ở ô $v$ tại thời điểm $t$. Từ trạng thái này, tác tử có thể di chuyển sang một trong bốn ô kề hoặc đứng yên, và thời gian luôn tăng từ $t$ lên $t+1$. Bước đi vi phạm vertex constraint hoặc edge constraint bị loại ngay khi sinh. Vì mỗi bước có chi phí 1 nên chi phí từ đầu đến $(v,t)$ bằng $t$.
+
+Nếu phân biệt các trạng thái tại cùng một ô theo mọi thời điểm, không gian trạng thái sẽ là vô hạn. Khi đó, thuật toán có thể không dừng nếu bài toán con vô nghiệm. Tuy nhiên, sau thời điểm $t_{\max}$ không còn ràng buộc nào có hiệu lực, nên các bước đi khả thi chỉ còn phụ thuộc vào vị trí. Vì vậy, mọi trạng thái $(v,t)$ có $t>t_{\max}$ được gộp về cùng một khóa $(v,t_{\max}+1)$ khi kiểm tra trùng lặp. Số khóa khác nhau nhờ đó không vượt quá $|V|(t_{\max}+2)$.
+
+\paragraph{Heuristic.}
+Một lựa chọn phổ biến cho $h$ là khoảng cách $d(v,g_i)$ được tính bằng BFS trên bản đồ tĩnh. Tuy nhiên, heuristic này kém hiệu quả khi ô đích bị cấm ở một thời điểm muộn. Khi đó, dù đến đích sớm, tác tử vẫn chưa được phép dừng, nên A* phải xét gần như toàn bộ các trạng thái có $t+d(v,g_i)<t_{\mathrm{hold}}$ trước khi tìm được lời giải. Vì không có đường đi hợp lệ nào kết thúc trước $t_{\mathrm{hold}}$, giá trị $t_{\mathrm{hold}}-t$ cũng là một lower bound của chi phí còn lại. Kết hợp hai lower bound trên, ta có heuristic
+\begin{equation}
+h(v,t)=\max\bigl(d(v,g_i),\;t_{\mathrm{hold}}-t\bigr).
+\label{eq:tv1-h}
+\end{equation}
+Khi nhiều trạng thái có cùng giá trị $f=t+h$, A* ưu tiên mở rộng trạng thái có $t$ lớn hơn. Quy tắc này giúp hạn chế việc mở rộng sang các ô khác trong thời gian tác tử chưa được phép dừng ở đích. Các quy tắc phá hòa còn lại cũng được cố định để cùng một đầu vào luôn cho cùng một đường đi. Các bước chính được trình bày trong Thuật toán~\ref{alg:tv1-astar}.
+
+\begin{algorithm}[!htbp]
+\small
+\caption{Space-Time A* cho tác tử $i$}
+\label{alg:tv1-astar}
+\KwIn{Đồ thị $G$, khoảng cách tĩnh $d(\cdot,g_i)$, tập ràng buộc $\mathcal{C}_i$ và thời hạn}
+\KwOut{Đường ngắn nhất thỏa $\mathcal{C}_i$, hoặc kết luận không có đường, hoặc hết thời gian}
+\lIf{$d(s_i,g_i)=\infty$ hoặc $(i,s_i,0)\in\mathcal{C}_i$}{\Return không có đường}
+Tính $t_{\max}$ và $t_{\mathrm{hold}}$ từ $\mathcal{C}_i$\;
+Đưa $(s_i,0)$ vào OPEN và gán $best[s_i,0]\leftarrow 0$\;
+\While{OPEN khác rỗng}{
+  \lIf{hết thời gian}{\Return hết thời gian}
+  Lấy $(v,t)$ có $f$ nhỏ nhất, ưu tiên $t$ lớn khi bằng nhau\;
+  \lIf{$best[v,\min(t,t_{\max}+1)]<t$}{bỏ qua bản ghi cũ và tiếp tục}
+  \lIf{$v=g_i$ và $t\ge t_{\mathrm{hold}}$}{\Return đường truy vết từ $(v,t)$}
+  \ForEach{ô $v'$ đến được từ $v$ tại thời điểm $t+1$ mà không vi phạm $\mathcal{C}_i$}{
+    $q\leftarrow(v',\min(t+1,t_{\max}+1))$\;
+    \If{$q$ chưa có trong $best$ hoặc $t+1<best[q]$}{
+      $best[q]\leftarrow t+1$\;
+      Đưa $(v',t+1)$ vào OPEN với $f=\max(t+1+d(v',g_i),\,t_{\mathrm{hold}})$\;
+    }
+  }
+}
+\Return không có đường\;
+\end{algorithm}
+
+\paragraph{Tính đúng.}
+Phần chứng minh dựa trên ba nhận xét về điều kiện dừng, phép gộp trạng thái và heuristic.
+
+\begin{lemma}
+\label{lem:tv1-hold}
+Một đường thỏa các ràng buộc đến thời điểm $T$ và kết thúc ở $g_i$ có thể dừng tại đó khi và chỉ khi $T\ge t_{\mathrm{hold}}$.
+\end{lemma}
+\begin{proof}
+Nếu $T\ge t_{\mathrm{hold}}$, mọi vertex constraint tại $g_i$ đều có thời điểm nhỏ hơn $T$, còn edge constraint chỉ cấm di chuyển giữa hai ô khác nhau. Do đó, tác tử có thể đứng yên từ $T$ trở đi. Nếu $T<t_{\mathrm{hold}}$, tồn tại ràng buộc $(i,g_i,t)$ với $t\ge T$. Tác tử đứng ở $g_i$ tại thời điểm $t$ nên vi phạm ràng buộc này.
+\end{proof}
+
+\begin{lemma}
+\label{lem:tv1-merge}
+Với $t_{\max}<t_1\le t_2$, mọi dãy bước đi dẫn đến đích hợp lệ từ $(v,t_2)$ cũng dùng được từ $(v,t_1)$. Vì vậy, chỉ cần giữ trạng thái có $t$ nhỏ nhất trong mỗi nhóm được gộp.
+\end{lemma}
+\begin{proof}
+Mọi bước đi xuất phát từ hai trạng thái này đều đến nơi sau $t_{\max}$ nên không chịu ràng buộc nào. Điều kiện dừng cũng được thỏa vì $t_{\mathrm{hold}}\le t_{\max}+1\le t_1$. Dãy bước đi từ $(v,t_1)$ kết thúc sớm hơn $t_2-t_1$ bước, nên trạng thái $(v,t_2)$ không thể cho kết quả tốt hơn.
+\end{proof}
+
+\begin{lemma}
+\label{lem:tv1-h}
+Heuristic trong \eqref{eq:tv1-h} là admissible và consistent.
+\end{lemma}
+\begin{proof}
+Xét một bước đi từ $(v,t)$ đến $(v',t+1)$. Ta có $d(v,g_i)\le 1+d(v',g_i)$ và $t_{\mathrm{hold}}-t=1+(t_{\mathrm{hold}}-(t+1))$. Lấy giá trị lớn nhất ở hai vế suy ra $h(v,t)\le 1+h(v',t+1)$, tức là $h$ consistent. Tại một trạng thái kết thúc, $d(g_i,g_i)=0$ và $t_{\mathrm{hold}}-t\le 0$ nên $h=0$. Kết hợp hai tính chất này, $h$ không vượt quá chi phí còn lại trên bất kỳ đường nào đến đích, nên $h$ admissible.
+\end{proof}
+
+\begin{theorem}
+\label{thm:tv1-astar}
+Nếu không bị ngắt vì hết thời gian, Thuật toán~\ref{alg:tv1-astar} trả về đường ngắn nhất thỏa $\mathcal{C}_i$ khi có đường như vậy, và kết luận không có đường trong trường hợp còn lại.
+\end{theorem}
+\begin{proof}
+Số khóa là hữu hạn và mỗi khóa chỉ được đưa lại vào OPEN khi tìm được thời điểm đến nhỏ hơn, nên thuật toán luôn dừng. Theo Bổ đề~\ref{lem:tv1-merge}, phép gộp không loại mất đường tối ưu. Theo Bổ đề~\ref{lem:tv1-hold}, thuật toán nhận đúng các trạng thái được phép dừng. Vì $h$ consistent, các trạng thái được lấy ra theo thứ tự $f$ không giảm. Trạng thái kết thúc đầu tiên có $h=0$ và $f=t$, do đó $t$ là chi phí nhỏ nhất. Nếu OPEN cạn, mọi trạng thái đến được đều đã được xét và không trạng thái nào thỏa điều kiện dừng, nên bài toán con vô nghiệm.
+\end{proof}
+
+\subsection{Conflict-Based Search}
+\label{sec:tv1-cbs}
+\paragraph{Cách tìm kiếm.}
+CBS bắt đầu từ nút gốc không có ràng buộc, trong đó mỗi tác tử đi theo đường ngắn nhất của riêng mình \cite{cbs}. Ở mỗi bước, thuật toán lấy ra nút có tổng chi phí nhỏ nhất. Nếu các đường đi trong nút không có xung đột, thuật toán trả về tập đường đi này làm lời giải. Nếu còn xung đột, thuật toán chọn một xung đột giữa hai tác tử $i$ và $j$ rồi tạo hai nút con, mỗi nút bổ sung một ràng buộc cho một trong hai tác tử. Với vertex conflict tại $(v,t)$, hai ràng buộc mới là $(i,v,t)$ và $(j,v,t)$. Với edge conflict, hai ràng buộc là $(i,u,v,t)$ và $(j,v,u,t)$. Mỗi nút con chỉ khác nút cha ở một tác tử nên chỉ cần gọi low-level search một lần để tìm lại đường cho tác tử đó.
+
+Hình~\ref{fig:tv1-cbsexample} minh họa một lần tách nút với hai tác tử. Đường ngắn nhất duy nhất của $a_1$ đi qua ô $v$ tại $t=1$. Tác tử $a_2$ có hai đường ngắn nhất, nhưng cả hai cũng đi qua $v$ tại $t=1$. Ở cả hai MDD, lớp $t=1$ chỉ gồm ô $v$, nên xung đột này là cardinal và chi phí tăng từ 5 lên 6 ở cả hai nút con.
+
+\begin{figure}[!htbp]
+\centering\includegraphics{tv1_cbs_example.pdf}
+\caption{Một lần tách nút của CBS với hai tác tử. Ô tô đậm là vật cản, $s_i$ và $g_i$ là vị trí xuất phát và đích của $a_i$. Chi phí của mỗi nút là tổng chi phí đường đi của $a_1$ và $a_2$.}
+\label{fig:tv1-cbsexample}
+\end{figure}
+
+Trong Thuật toán~\ref{alg:tv1-cbs}, các nút có cùng chi phí được sắp theo số cặp tác tử đang xung đột, sau đó theo thứ tự sinh. Hàm chọn xung đột được tách khỏi vòng lặp chính để có thể thay đổi chính sách mà không sửa phần còn lại của CBS. Lõi CBS hỗ trợ ba chính sách chọn xung đột. First duyệt các cặp tác tử theo thứ tự cố định, dừng ở cặp đầu tiên có xung đột và chọn xung đột sớm nhất của cặp đó. Earliest xét tất cả các cặp để tìm xung đột xảy ra sớm nhất. Cardinal-first dùng MDD để ưu tiên xung đột cardinal, tiếp đến là semi-cardinal và non-cardinal. Lựa chọn này ảnh hưởng đến số nút phải mở rộng nhưng không ảnh hưởng đến tính tối ưu, vì phần chứng minh bên dưới đúng với mọi cách chọn xung đột.
+
+\begin{algorithm}[!htbp]
+\small
+\caption{Conflict-Based Search}
+\label{alg:tv1-cbs}
+\KwIn{Đồ thị $G$, các cặp $(s_i,g_i)$, chính sách chọn xung đột và giới hạn tài nguyên}
+\KwOut{Lời giải có SOC tối ưu, hoặc trạng thái dừng kèm lower bound}
+Tính $d(\cdot,g_i)$ bằng BFS cho mọi tác tử\;
+Tạo nút gốc với $\mathcal{C}=\varnothing$ và $k$ đường ngắn nhất, rồi đưa vào OPEN\;
+\While{OPEN khác rỗng}{
+  $L\leftarrow$ chi phí nhỏ nhất trong OPEN\;
+  \lIf{hết thời gian hoặc chạm giới hạn tài nguyên}{\Return trạng thái dừng và $L$}
+  Lấy nút $N$ có chi phí nhỏ nhất và chọn một xung đột trong $N$\;
+  \lIf{$N$ không có xung đột}{\Return các đường đi của $N$}
+  \ForEach{tác tử $a$ trong hai tác tử gây xung đột}{
+    Tạo nút con $N'$ từ $N$ và thêm ràng buộc tương ứng cho $a$\;
+    Tìm lại đường của $a$ bằng Thuật toán~\ref{alg:tv1-astar}\;
+    \lIf{hết thời gian khi đang tìm đường}{\Return trạng thái dừng và $L$}
+    \lIf{tìm được đường}{cập nhật chi phí, số cặp xung đột và đưa $N'$ vào OPEN}
+  }
+}
+\Return không có lời giải\;
+\end{algorithm}
+
+\paragraph{Tính tối ưu.}
+Ký hiệu $\mathrm{cost}(N)$ là tổng chi phí các đường trong nút $N$. Ta nói $N$ cho phép một lời giải hợp lệ nếu lời giải đó thỏa mọi ràng buộc của $N$.
+
+\begin{lemma}
+\label{lem:tv1-lb}
+Nếu nút $N$ cho phép lời giải $\Pi$ thì $\mathrm{cost}(N)\le\mathrm{SOC}(\Pi)$.
+\end{lemma}
+\begin{proof}
+Theo Định lý~\ref{thm:tv1-astar}, đường của mỗi tác tử trong $N$ là đường ngắn nhất thỏa các ràng buộc của tác tử đó. Đường tương ứng trong $\Pi$ cũng thỏa các ràng buộc này nên không thể ngắn hơn. Cộng bất đẳng thức trên $k$ tác tử ta được điều cần chứng minh.
+\end{proof}
+
+\begin{lemma}
+\label{lem:tv1-split}
+Nếu nút $N$ cho phép lời giải hợp lệ $\Pi$ và được tách theo một xung đột, thì ít nhất một nút con cũng cho phép $\Pi$.
+\end{lemma}
+\begin{proof}
+Với vertex conflict tại $(v,t)$, hai tác tử $i$ và $j$ không thể cùng ở $v$ tại thời điểm $t$ trong một lời giải hợp lệ. Do đó, $\Pi$ thỏa ít nhất một trong hai ràng buộc $(i,v,t)$ và $(j,v,t)$. Lập luận này bao gồm cả trường hợp một tác tử đã dừng ở đích. Với edge conflict, hai tác tử không thể cùng đổi chỗ trong $\Pi$, nên một trong hai ràng buộc $(i,u,v,t)$ và $(j,v,u,t)$ được thỏa. Nút con tương ứng có ít nhất một đường khả thi cho tác tử bị ràng buộc, vì vậy nút này không bị loại.
+\end{proof}
+
+Từ Bổ đề~\ref{lem:tv1-split}, bằng quy nạp theo số vòng lặp, ta có bất biến sau: ở đầu mỗi vòng lặp, với mọi lời giải hợp lệ $\Pi$, trong OPEN luôn có một nút cho phép $\Pi$. Bất biến đúng khi khởi tạo vì nút gốc không có ràng buộc.
+
+\begin{theorem}
+\label{thm:tv1-opt}
+Nếu CBS trả về lời giải từ nút $N$ thì lời giải đó hợp lệ và có SOC tối ưu.
+\end{theorem}
+\begin{proof}
+Thuật toán chỉ trả về $N$ khi các đường không còn xung đột, nên lời giải hợp lệ và $\mathrm{cost}(N)\ge C^*$. Gọi $\Pi^*$ là một lời giải tối ưu. Theo bất biến, trước khi lấy $N$ ra, trong OPEN có một nút $Q$ cho phép $\Pi^*$. Vì $N$ có chi phí nhỏ nhất nên $\mathrm{cost}(N)\le\mathrm{cost}(Q)$. Kết hợp với Bổ đề~\ref{lem:tv1-lb}, ta có $\mathrm{cost}(N)\le\mathrm{SOC}(\Pi^*)=C^*$. Vậy $\mathrm{cost}(N)=C^*$.
+\end{proof}
+
+\paragraph{Tính đầy đủ và lower bound khi dừng sớm.}
+\begin{theorem}
+\label{thm:tv1-complete}
+Nếu bài toán có lời giải và không bị giới hạn tài nguyên, CBS dừng sau hữu hạn bước.
+\end{theorem}
+\begin{proof}
+Xét các nút có chi phí không vượt quá $C^*$. Mọi đường trong những nút này dài không quá $C^*$, và sau thời điểm $C^*$ các tác tử đã đứng yên ở những đích khác nhau. Vì vậy, xung đột chỉ xảy ra khi $t\le C^*$ và số ràng buộc có thể sinh ra là hữu hạn. Trên một nhánh, không ràng buộc nào được thêm hai lần, vì đường của mỗi tác tử luôn thỏa các ràng buộc đã có. Độ sâu của các nút này do đó bị chặn và số nút là hữu hạn. Trước khi CBS trả về lời giải, OPEN luôn có một nút cho phép $\Pi^*$ với chi phí không quá $C^*$, nên CBS chỉ mở rộng các nút thuộc tập hữu hạn này.
+\end{proof}
+
+Khi bài toán vô nghiệm, kết luận trên không còn đúng. Chẳng hạn, hai tác tử cần đổi chỗ trong một hành lang kín gồm hai ô có thể chờ lâu tùy ý trước khi va chạm, khiến cây ràng buộc phát triển vô hạn. Vì vậy, chương trình cần đặt giới hạn về thời gian và bộ nhớ. Khi thuật toán dừng do hết thời gian, chưa thể kết luận bài toán vô nghiệm.
+
+Khi dừng sớm, CBS chưa có lời giải nhưng vẫn cho một lower bound của $C^*$. Thêm ràng buộc không thể làm đường ngắn hơn, nên chi phí nút con không nhỏ hơn nút cha. Theo bất biến ở trên, chi phí nhỏ nhất $L$ trong OPEN tại đầu vòng lặp không vượt quá $C^*$. Nếu thuật toán bị ngắt khi đang mở rộng nút $N$, giá trị $L=\mathrm{cost}(N)$ vẫn là lower bound, vì $N$ chưa được thay thế hoàn toàn bằng các nút con. Lower bound này có thể dùng trong công thức \eqref{eq:gap} để đánh giá nghiệm của thuật toán khác trên cùng instance. Riêng trường hợp hết thời gian trước khi tạo xong nút gốc, chương trình chỉ báo cáo lower bound độc lập $L_0$.
+
+\subsection{Mở rộng: heuristic CG và WDG cho tầng cao}
+\label{sec:tv1-hlh}
+\paragraph{Ý tưởng.}
+CBS ở Mục~\ref{sec:tv1-cbs} ưu tiên mở rộng nút có tổng chi phí hiện tại nhỏ nhất. Một số nút có chi phí thấp vì thế vẫn được xét trước, dù các xung đột trong đó cho thấy chi phí sẽ phải tăng. Tương tự cách A* sử dụng heuristic, phần mở rộng này bổ sung cho mỗi nút $N$ một ước lượng $\eta(N)$ của phần chi phí còn thiếu, rồi chọn nút theo
+\begin{equation}
+F(N)=\mathrm{cost}(N)+\eta(N).
+\label{eq:tv1-F}
+\end{equation}
+Ký hiệu $\eta$ được dùng để phân biệt với heuristic $h(v,t)$ của tầng thấp. Hai heuristic được cài đặt là Conflict Graph (CG) \cite{cbsh} và Weighted Dependency Graph (WDG) \cite{wdg}. Cả hai đều xuất phát từ nhận xét rằng một số cặp tác tử buộc phải tăng chi phí thì mới tránh được nhau. Mục này trình bày ý tưởng và chứng minh tính đúng của phần mở rộng. Chi phí tính toán, cách đánh giá và kết quả thực nghiệm lần lượt nằm ở các Mục~\ref{sec:tv1-hlcost}, \ref{sec:tv1-hlsetup} và \ref{sec:tv1-hlresults}.
+
+\paragraph{Heuristic CG.}
+Trong đồ thị xung đột cardinal của $N$, mỗi đỉnh biểu diễn một tác tử. Hai đỉnh được nối với nhau nếu hai tác tử tương ứng có ít nhất một xung đột cardinal. Với mỗi cạnh của đồ thị, ít nhất một trong hai tác tử phải dùng đường dài hơn hiện tại. Do đó, tập các tác tử phải tăng chi phí là một vertex cover, tức là chứa ít nhất một đầu của mỗi cạnh. Vì mỗi tác tử trong tập này tăng ít nhất một đơn vị, CG lấy $\eta_{\mathrm{CG}}(N)$ bằng kích thước của vertex cover nhỏ nhất.
+
+\paragraph{Heuristic WDG.}
+Với mỗi cặp tác tử có xung đột cardinal, CG chỉ xét mức tăng tối thiểu là 1. Tuy nhiên, một số cặp có thể phải tăng chi phí nhiều hơn, chẳng hạn khi một tác tử phải đi vòng để nhường đường. WDG vì thế gán cho mỗi cặp một trọng số. Gọi $c_i(N)$ là chi phí đường của tác tử $i$ trong nút $N$, và $C^*_{ij}(N)$ là SOC nhỏ nhất khi chỉ xét hai tác tử $i$ và $j$ cùng các ràng buộc của chúng tại $N$, với quy ước $C^*_{ij}(N)=\infty$ nếu cặp này không có lời giải. Trọng số của cặp là
+\begin{equation}
+w_{ij}(N)=C^*_{ij}(N)-c_i(N)-c_j(N).
+\label{eq:tv1-w}
+\end{equation}
+Để tính trọng số này, chương trình chạy CBS riêng cho hai tác tử đang xét. Khi đã có trọng số của mọi cặp, WDG tìm mức tăng $x_i$ của từng tác tử sao cho tổng mức tăng là nhỏ nhất:
+\begin{equation}
+\eta_{\mathrm{WDG}}(N)=\min\Bigl\{\sum_{i=1}^{k}x_i \;:\; x_i+x_j\ge w_{ij}(N)\ \text{với mọi cặp } i<j,\ x_i\in\mathbb{Z}_{\ge 0}\Bigr\}.
+\label{eq:tv1-wdg}
+\end{equation}
+Nếu chỉ giữ lại các cặp có xung đột cardinal và cho mọi trọng số bằng 1, bài toán \eqref{eq:tv1-wdg} trở lại thành vertex cover nhỏ nhất của CG. Hình~\ref{fig:tv1-cgwdg} so sánh hai heuristic trên ba tác tử đôi một có xung đột cardinal, với giả định cả ba trọng số đều bằng 2. Trong trường hợp này, CG cho giá trị 2 còn WDG cho giá trị 3.
+
+\begin{figure}[!htbp]
+\centering\includegraphics{tv1_cg_wdg.pdf}
+\caption{CG và WDG trên cùng ba tác tử. CG chỉ cần chọn hai đỉnh để phủ cả ba cạnh. Với WDG, tổng mức tăng của hai đầu mỗi cạnh phải đạt ít nhất 2, nên nghiệm nhỏ nhất là $x_1=x_2=x_3=1$. Các giá trị $x_i$ chỉ dùng để tính lower bound và không ứng với một phương án di chuyển cụ thể.}
+\label{fig:tv1-cgwdg}
+\end{figure}
+
+\paragraph{Tích hợp vào CBS.}
+Khi vừa được sinh ra, nút con $N'$ tạm dùng giá trị kế thừa từ nút cha $N$:
+\begin{equation}
+\eta_0(N')=\max\{0,\ F(N)-\mathrm{cost}(N')\}.
+\label{eq:tv1-inherit}
+\end{equation}
+Heuristic chỉ được tính khi nút được lấy ra khỏi OPEN lần đầu, vì nhiều nút được sinh ra nhưng không bao giờ được xét đến. Nếu giá trị vừa tính làm $F$ của nút tăng, nút được đưa trở lại OPEN thay vì mở rộng ngay.
+
+Thuật toán~\ref{alg:tv1-wdg} trình bày cách tính WDG tại một nút. Do nút con chỉ khác nút cha ở tác tử $a$ vừa đổi đường, trọng số của những cặp không chứa $a$ được giữ nguyên. Các cặp còn lại chỉ cần xét khi đường hiện tại của hai tác tử có xung đột, vì hai đường ngắn nhất không va chạm đã là lời giải tối ưu của riêng cặp đó. Riêng tại nút gốc, chưa có tác tử nào vừa đổi đường nên thuật toán xét mọi cặp.
+
+\begin{algorithm}[!htbp]
+\small
+\caption{Tính heuristic WDG tại nút $N$}
+\label{alg:tv1-wdg}
+\KwIn{Nút $N$, tác tử $a$ vừa đổi đường, giá trị kế thừa $\eta_0(N)$ và giới hạn $B$}
+\KwOut{Giá trị $\eta(N)$ dùng trong công thức \eqref{eq:tv1-F}}
+Lấy từ nút cha trọng số $w_{ij}$ của mọi cặp không chứa $a$\;
+\ForEach{tác tử $j\ne a$ có đường xung đột với đường của $a$}{
+  \eIf{cặp $(a,j)$ với cùng tập ràng buộc đã được giải}{
+    Lấy $w_{aj}$ từ cache\;
+  }{
+    Chạy CBS cho hai tác tử $a$ và $j$, mở rộng tối đa $B$ nút\;
+    Gán $w_{aj}$ bằng lower bound của mức tăng chi phí tìm được và lưu vào cache\;
+  }
+}
+Giải bài toán \eqref{eq:tv1-wdg} với các trọng số $w_{ij}>0$ để được $\eta$\;
+\Return $\max\{\eta_0(N),\eta\}$\;
+\end{algorithm}
+
+Nếu CBS hai tác tử chạm giới hạn $B$ trước khi tìm được lời giải, lower bound đã chứng minh được sẽ thay cho $w_{aj}$. Lower bound này vẫn bằng ít nhất 1 khi cặp có xung đột cardinal. Giới hạn $B$ cũng bảo đảm bước tính trọng số luôn dừng, kể cả khi cặp tác tử không có lời giải.
+
+\paragraph{Tính đúng.}
+Phần chứng minh gồm hai bước: chỉ ra rằng $\eta(N)$ không vượt quá phần chi phí còn thiếu, rồi dùng kết quả này để chứng minh CBS vẫn trả về lời giải tối ưu.
+
+\begin{lemma}
+\label{lem:tv1-eta}
+Nếu nút $N$ cho phép lời giải hợp lệ $\Pi$ thì
+\[
+0\le\eta_{\mathrm{CG}}(N)\le\eta_{\mathrm{WDG}}(N)\le\mathrm{SOC}(\Pi)-\mathrm{cost}(N).
+\]
+\end{lemma}
+\begin{proof}
+Gọi $\Delta_i$ là hiệu giữa chi phí của tác tử $i$ trong $\Pi$ và $c_i(N)$. Theo chứng minh của Bổ đề~\ref{lem:tv1-lb}, $\Delta_i$ là số nguyên không âm. Với mỗi cặp $i$ và $j$, hai đường tương ứng trong $\Pi$ không va chạm và thỏa các ràng buộc tại $N$, nên tổng chi phí của chúng không nhỏ hơn $C^*_{ij}(N)$. Suy ra $\Delta_i+\Delta_j\ge w_{ij}(N)$. Như vậy, bộ giá trị $(\Delta_1,\dots,\Delta_k)$ thỏa mọi điều kiện của \eqref{eq:tv1-wdg}, và $\eta_{\mathrm{WDG}}(N)\le\sum_i\Delta_i=\mathrm{SOC}(\Pi)-\mathrm{cost}(N)$.
+
+Xét một cặp có xung đột cardinal. Nếu cả hai tác tử giữ nguyên chi phí, đường của chúng đều nằm trong MDD tương ứng và cùng phải đi qua vị trí xung đột. Do đó, cặp này có $w_{ij}(N)\ge 1$. Mọi bộ $x$ thỏa \eqref{eq:tv1-wdg} vì thế có $x_i\ge 1$ hoặc $x_j\ge 1$ trên mỗi cạnh của đồ thị xung đột cardinal, nên các tác tử có $x_i\ge 1$ tạo thành một vertex cover. Số tác tử này không vượt quá $\sum_i x_i$, từ đó ta có $\eta_{\mathrm{CG}}(N)\le\eta_{\mathrm{WDG}}(N)$.
+\end{proof}
+
+Khi một trọng số được thay bằng lower bound của nó, điều kiện trong \eqref{eq:tv1-wdg} chỉ yếu đi nên giá trị nhỏ nhất không tăng. Vì vậy, việc giới hạn $B$ nút không làm mất bất đẳng thức cuối của bổ đề. Giá trị kế thừa trong \eqref{eq:tv1-inherit} cũng không vượt quá phần chi phí còn thiếu, vì mọi lời giải mà nút con cho phép đều được nút cha cho phép.
+
+\begin{theorem}
+\label{thm:tv1-hlopt}
+Khi OPEN được sắp theo $F$ với $\eta$ là CG hoặc WDG, lời giải mà CBS trả về vẫn có SOC tối ưu. Nếu bài toán có lời giải và không bị giới hạn tài nguyên, thuật toán dừng sau hữu hạn bước.
+\end{theorem}
+\begin{proof}
+Heuristic chỉ thay đổi thứ tự lấy nút, còn cách tách nút được giữ nguyên. Việc đưa một nút trở lại OPEN cũng không làm mất nút nào, nên bất biến ở Mục~\ref{sec:tv1-cbs} vẫn đúng. Giả sử CBS trả về lời giải từ nút $N$, và gọi $Q$ là nút trong OPEN cho phép lời giải tối ưu $\Pi^*$ ngay trước khi lấy $N$ ra. Vì $N$ có $F$ nhỏ nhất và $\eta(N)\ge 0$, ta có
+\[
+\mathrm{cost}(N)\le F(N)\le F(Q)\le\mathrm{SOC}(\Pi^*)=C^*,
+\]
+trong đó bất đẳng thức cuối suy ra từ Bổ đề~\ref{lem:tv1-eta} và nhận xét ở trên về các giá trị thay thế, kể cả khi $Q$ mới chỉ có giá trị kế thừa. Mặt khác, các đường trong $N$ tạo thành một lời giải hợp lệ nên $\mathrm{cost}(N)\ge C^*$. Vậy $\mathrm{cost}(N)=C^*$.
+
+Trước khi có lời giải, mọi nút được lấy ra đều có $F\le C^*$, do đó có chi phí không vượt quá $C^*$. Theo chứng minh của Định lý~\ref{thm:tv1-complete}, số nút như vậy là hữu hạn. Mỗi nút được đưa trở lại OPEN nhiều nhất một lần, nên thuật toán dừng sau hữu hạn bước.
+\end{proof}
+
+Bất đẳng thức $F(Q)\le C^*$ cũng đúng ở đầu mỗi vòng lặp, nên giá trị $F$ nhỏ nhất trong OPEN tại thời điểm này là một lower bound của $C^*$. Chương trình ghi lại giá trị đó trước khi lấy nút ra khỏi OPEN và dùng nó thay cho $L$ ở Mục~\ref{sec:tv1-cbs}. Nhờ vậy, lower bound vẫn đúng khi chương trình bị ngắt trong lúc tính heuristic hoặc đang sinh nút con.

@@ -1,0 +1,62 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{vietnam}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,graphicx}
+\usepackage[unicode,hidelinks]{hyperref}
+\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{2em}
+\renewcommand{\contentsname}{Mục lục}
+\renewcommand{\refname}{Tài liệu tham khảo}
+\renewcommand{\figurename}{Hình}
+\renewcommand{\tablename}{Bảng}
+\input{chapters/TV1_preamble}
+\title{Lõi CBS với Space-Time A* và heuristic CG, WDG}
+\author{Báo cáo phần TV1, Chủ đề 9: Multi-Agent Path Finding}
+\date{Tháng 12 năm 2026}
+\begin{document}
+\maketitle
+Tài liệu này gồm các phần do TV1 viết trong báo cáo chung của nhóm, được tách ra để đọc cùng mã nguồn. Nội dung giữ nguyên như trong báo cáo chung, vì vậy các bộ thử của chương trình tích hợp \texttt{group\_solver} được nhắc đến ở phần thực nghiệm nằm trong báo cáo chung và không được trình bày lại ở đây. Riêng công thức optimality gap được nhắc lại để tiện tra cứu.
+\tableofcontents
+\clearpage
+
+\section{Mô hình bài toán}
+Bài toán MAPF được xét trên lưới bốn hướng với mục tiêu tối thiểu hóa tổng chi phí của các tác tử, gọi là sum of costs (SOC) \cite{stern}. Phần này trình bày các quy ước được dùng trong mã nguồn và trong các chứng minh.
+\input{chapters/Chap2_TV1}
+
+\section{Thiết kế và tính đúng}
+\input{chapters/Chap3_TV1}
+
+\subsection{Lower bound và optimality gap}
+Với nghiệm có chi phí $C$ và lower bound $0<L\le C^*$, optimality gap được chặn như sau:
+\begin{equation}
+0\le \frac{C-C^*}{C^*}\le \frac{C-L}{L}.
+\label{eq:gap}
+\end{equation}
+
+\section{Độ phức tạp và cài đặt}
+\input{chapters/Chap4_TV1}
+
+\section{Phương pháp thực nghiệm}
+Thực nghiệm sử dụng các bản đồ và scenario của MovingAI \cite{movingai}.
+\input{chapters/Chap5_TV1}
+
+\section{Kết quả}
+\input{chapters/Chap6_TV1}
+
+\section{Thảo luận và hướng phát triển}
+\input{chapters/ThaoLuan_TV1}
+
+\section{Kết luận}
+\input{chapters/Chap7_TV1}
+
+\clearpage
+\addcontentsline{toc}{section}{Tài liệu tham khảo}
+\begin{thebibliography}{99}
+\bibitem{stern} R. Stern và cộng sự. \emph{Multi-Agent Pathfinding: Definitions, Variants, and Benchmarks}. SoCS, 2019. \url{https://arxiv.org/abs/1906.08291}.
+\bibitem{cbs} G. Sharon, R. Stern, A. Felner và N. R. Sturtevant. \emph{Conflict-based search for optimal multi-agent pathfinding}. Artificial Intelligence, 219, 2015. \url{https://doi.org/10.1016/j.artint.2014.11.006}.
+\bibitem{icbs} E. Boyarski và cộng sự. \emph{ICBS: Improved Conflict-Based Search Algorithm for Multi-Agent Pathfinding}. IJCAI, 2015. \url{https://ijcai.org/proceedings/2015/0110.pdf}.
+\bibitem{symmetry} J. Li và cộng sự. \emph{Pairwise symmetry reasoning for multi-agent path finding search}. Artificial Intelligence, 301, 2021. \url{https://doi.org/10.1016/j.artint.2021.103574}.
+\bibitem{movingai} Moving AI Lab. \emph{Multi-Agent Pathfinding Benchmarks}. \url{https://movingai.com/benchmarks/mapf.html}.
+\input{chapters/TV1_refs}
+\end{thebibliography}
+\end{document}

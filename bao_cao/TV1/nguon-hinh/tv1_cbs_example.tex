@@ -1,0 +1,62 @@
+\documentclass[border=2pt]{standalone}
+\usepackage[utf8]{vietnam}
+\usepackage{amsmath,tikz}
+\usetikzlibrary{arrows.meta}
+\begin{document}
+\begin{tikzpicture}[
+    cell/.style={draw=black!70, minimum size=1cm, thick, inner sep=0pt},
+    ag1/.style={circle, fill=blue!25, draw=blue!70!black, thick, inner sep=1.5pt, font=\footnotesize},
+    ag2/.style={circle, fill=orange!30, draw=orange!80!black, thick, inner sep=1.5pt, font=\footnotesize},
+    m1/.style={circle, fill=blue!15, draw=blue!70!black, thick, minimum size=.62cm, inner sep=0pt, font=\footnotesize},
+    m2/.style={circle, fill=orange!20, draw=orange!80!black, thick, minimum size=.62cm, inner sep=0pt, font=\footnotesize},
+    bad/.style={draw=red!75!black, line width=1.3pt},
+    arr1/.style={-{Stealth[length=2mm]}, thick, blue!70!black},
+    arr2/.style={-{Stealth[length=2mm]}, thick, orange!80!black},
+    ct/.style={draw=black!70, thick, rounded corners=2pt, align=center, font=\footnotesize, inner sep=4pt},
+    ttl/.style={font=\footnotesize\bfseries}
+]
+% (a) Bản đồ, ô góc trên bên phải là vật cản
+\begin{scope}
+  \foreach \x in {0,1,2} \foreach \y in {0,1,2} \node[cell] at (\x,-\y) {};
+  \node[cell, fill=black!55] at (2,0) {};
+  \node[cell, fill=red!18] at (1,-1) {};
+  \node[font=\footnotesize] at (1.28,-1.28) {$v$};
+  \node[font=\footnotesize] at (1,-2) {$u$};
+  \node[ag1] (a1) at (0,-1) {$a_1$};
+  \node[ag2] (a2) at (1,0) {$a_2$};
+  \node[font=\footnotesize, blue!70!black] at (2,-1) {$g_1$};
+  \node[font=\footnotesize, orange!80!black] at (2,-2) {$g_2$};
+  \draw[arr1] (a1) -- (.88,-1);
+  \draw[arr2] (a2) -- (1,-.88);
+  \node[ttl] at (1,-3.05) {(a) Bản đồ};
+\end{scope}
+% (b) MDD của hai tác tử tại nút gốc
+\begin{scope}[xshift=4.9cm]
+  \foreach \t in {0,1,2,3} \node[font=\scriptsize, black!70] at (\t*1.35,.55) {$t=\t$};
+  \node[font=\footnotesize] at (-.85,-.25) {$a_1$};
+  \node[m1] (p0) at (0,-.25) {$s_1$};
+  \node[m1, bad] (p1) at (1.35,-.25) {$v$};
+  \node[m1] (p2) at (2.7,-.25) {$g_1$};
+  \draw[arr1] (p0)--(p1); \draw[arr1] (p1)--(p2);
+  \node[font=\footnotesize] at (-.85,-1.7) {$a_2$};
+  \node[m2] (q0) at (0,-1.7) {$s_2$};
+  \node[m2, bad] (q1) at (1.35,-1.7) {$v$};
+  \node[m2] (q2) at (2.7,-1.25) {$g_1$};
+  \node[m2] (q3) at (2.7,-2.15) {$u$};
+  \node[m2] (q4) at (4.05,-1.7) {$g_2$};
+  \draw[arr2] (q0)--(q1); \draw[arr2] (q1)--(q2); \draw[arr2] (q1)--(q3);
+  \draw[arr2] (q2)--(q4); \draw[arr2] (q3)--(q4);
+  \draw[red!75!black, dashed, thick] (p1)--(q1);
+  \node[ttl] at (2,-3.05) {(b) MDD của hai tác tử};
+\end{scope}
+% (c) Cây ràng buộc
+\begin{scope}[xshift=4.3cm, yshift=-4.2cm]
+  \node[ct] (r) at (0,0) {Nút gốc: chi phí $2+3=5$\\xung đột cardinal tại $(v,1)$};
+  \node[ct] (l) at (-2.75,-1.95) {Thêm ràng buộc $(1,v,1)$\\$a_1$ tìm lại đường, chi phí $\mathbf{3}+3=6$};
+  \node[ct] (s) at (2.75,-1.95) {Thêm ràng buộc $(2,v,1)$\\$a_2$ tìm lại đường, chi phí $2+\mathbf{4}=6$};
+  \draw[-{Stealth[length=2mm]}, thick, black!70] (r)--(l);
+  \draw[-{Stealth[length=2mm]}, thick, black!70] (r)--(s);
+  \node[ttl] at (0,-3) {(c) Cây ràng buộc sau lần tách đầu tiên};
+\end{scope}
+\end{tikzpicture}
+\end{document}

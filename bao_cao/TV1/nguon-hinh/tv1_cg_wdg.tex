@@ -1,0 +1,32 @@
+\documentclass[border=2pt]{standalone}
+\usepackage[utf8]{vietnam}
+\usepackage{amsmath,tikz}
+\begin{document}
+\begin{tikzpicture}[
+    ag/.style={circle, draw=black!70, thick, minimum size=.9cm, inner sep=0pt, font=\footnotesize, fill=white},
+    cov/.style={fill=blue!25, draw=blue!70!black, line width=1.3pt},
+    ed/.style={thick, black!70},
+    w/.style={fill=white, inner sep=1.5pt, font=\footnotesize},
+    ttl/.style={font=\footnotesize\bfseries}
+]
+\begin{scope}
+  \node[ag, cov] (a) at (0,0) {$a_1$};
+  \node[ag, cov] (b) at (3,0) {$a_2$};
+  \node[ag] (c) at (1.5,1.9) {$a_3$};
+  \draw[ed] (a)--(b) (b)--(c) (a)--(c);
+  \node[font=\footnotesize] at (1.5,-.95) {Vertex cover nhỏ nhất $\{a_1,a_2\}$, $\eta_{\mathrm{CG}}=2$};
+  \node[ttl] at (1.5,-1.55) {(a) CG};
+\end{scope}
+\begin{scope}[xshift=7.6cm]
+  \node[ag, cov] (a) at (0,0) {$a_1$};
+  \node[ag, cov] (b) at (3,0) {$a_2$};
+  \node[ag, cov] (c) at (1.5,1.9) {$a_3$};
+  \draw[ed] (a)--node[w]{$2$}(b) (b)--node[w]{$2$}(c) (a)--node[w]{$2$}(c);
+  \node[font=\footnotesize, left] at (-.5,0) {$x_1=1$};
+  \node[font=\footnotesize, right] at (3.5,0) {$x_2=1$};
+  \node[font=\footnotesize, right] at (2,1.9) {$x_3=1$};
+  \node[font=\footnotesize] at (1.5,-.95) {Tổng mức tăng nhỏ nhất $\eta_{\mathrm{WDG}}=1+1+1=3$};
+  \node[ttl] at (1.5,-1.55) {(b) WDG};
+\end{scope}
+\end{tikzpicture}
+\end{document}
